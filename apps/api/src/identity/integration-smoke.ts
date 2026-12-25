@@ -16,7 +16,9 @@ async function smoke(): Promise<void> {
   const source = createDataSource(loadEnvironment());
   await source.initialize();
   const id = randomUUID();
+  const otherId = randomUUID();
   const loginName = `test.${randomBytes(8).toString('hex')}`;
+  const otherLogin = `${loginName}.other`;
   const initial = randomBytes(24).toString('hex');
   const replacement = 'Aa1' + randomBytes(3).toString('hex').slice(0, 5);
   const socket = createServer();
@@ -104,6 +106,14 @@ async function smoke(): Promise<void> {
     await source.query('UPDATE accounts SET disabled = 1 WHERE id = ?', [id]);
     assert.equal((await call('me', undefined, third.cookie)).status, 401);
     await source.query('UPDATE accounts SET disabled = 0 WHERE id = ?', [id]);
+
+    // 共享同一代理来源时，一个账号的最后一次额度只能被一个并发请求占用，另一个账号仍可登录。
+    await source.query('INSERT INTO accounts (id, login_name, display_name, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))', [otherId, otherLogin, '临时限流回归账号', await hashPassword(initial)]);
+    await source.query('UPDATE authentication_limits SET failures = 29 WHERE bucket_hash = ?', [digest(`login:account:${id}`)]);
+    const attempts = await Promise.all([loginName, loginName.toUpperCase()].map((name) => call('login', { loginName: name, password: replacement })));
+    assert.deepEqual(attempts.map((response) => response.status).sort(), [200, 429]);
+    assert.equal((await call('login', { loginName: otherLogin, password: initial })).status, 200);
+    console.log('PASS: independent login limits behind one proxy, including concurrent case variants');
     const loggedOut = await call('logout', {}, third.cookie, third.identity.csrfToken);
     assert.equal(loggedOut.status, 204); assert.ok(loggedOut.headers.get('set-cookie')?.includes('Max-Age=0'));
     assert.equal((await call('me', undefined, third.cookie)).status, 401);
@@ -111,9 +121,12 @@ async function smoke(): Promise<void> {
   } finally {
     if (child.exitCode === null) { child.kill(); await once(child, 'exit'); }
     await source.transaction(async (manager) => {
-      await manager.query('DELETE FROM login_sessions WHERE account_id = ?', [id]);
-      await manager.query('DELETE FROM audit_events WHERE actor_id = ?', [id]);
-      await manager.query('DELETE FROM accounts WHERE id = ? AND login_name = ?', [id, loginName]);
+      for (const [accountId, name] of [[id, loginName], [otherId, otherLogin]]) {
+        await manager.query('DELETE FROM login_sessions WHERE account_id = ?', [accountId]);
+        await manager.query('DELETE FROM audit_events WHERE actor_id = ?', [accountId]);
+        await manager.query('DELETE FROM authentication_limits WHERE bucket_hash = ?', [digest(`login:account:${accountId}`)]);
+        await manager.query('DELETE FROM accounts WHERE id = ? AND login_name = ?', [accountId, name]);
+      }
     });
     await source.destroy();
   }

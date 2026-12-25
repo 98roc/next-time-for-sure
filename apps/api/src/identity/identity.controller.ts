@@ -3,6 +3,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { changePasswordSchema, loginSchema } from '@ntfs/contracts';
 import { IdentityService } from './identity.service.js';
+import { clientAddress, webProxyLookup } from './client-address.js';
 import { assertSameOrigin, csrfHeader, parseBody, sessionToken, setSessionCookie } from './http.js';
 
 /** 身份协议适配层；密码、会话及状态规则由服务处理。 */
@@ -17,7 +18,8 @@ export class IdentityController {
   async login(@Body() body: unknown, @Req() request: IncomingMessage, @Res({ passthrough: true }) response: ServerResponse) {
     assertSameOrigin(request);
     const input = parseBody(loginSchema, body);
-    const result = await this.identity.login(input.loginName, input.password, request.socket.remoteAddress ?? 'unknown');
+    const address = await clientAddress(request.socket.remoteAddress, request.headers['x-real-ip'], webProxyLookup());
+    const result = await this.identity.login(input.loginName, input.password, address);
     setSessionCookie(response, result.token);
     return result.identity;
   }

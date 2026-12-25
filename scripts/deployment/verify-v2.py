@@ -18,9 +18,10 @@ def main():
     parser.add_argument('--authenticate', action='store_true', help='显式使用本地配置的管理员密码核验身份；初始密码可能已失效')
     args = parser.parse_args()
     values = DEPLOY.configuration(ROOT / '.deploy.production.local')
-    client = DEPLOY.paramiko.SSHClient()
+    paramiko = DEPLOY.ssh_library()
+    client = paramiko.SSHClient()
     client.load_system_host_keys()
-    client.set_missing_host_key_policy(DEPLOY.paramiko.RejectPolicy())
+    client.set_missing_host_key_policy(paramiko.RejectPolicy())
     client.connect(values['DEPLOY_HOST'], port=int(values['DEPLOY_SSH_PORT']), username=values['DEPLOY_USER'], password=values.get('DEPLOY_PASSWORD'), timeout=15)
     try:
         script = r'''

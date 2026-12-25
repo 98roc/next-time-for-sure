@@ -44,7 +44,7 @@ TypeScript 严格模式；React/Vite 前端、NestJS 模块化后端、MySQL、E
 - [本地开发与启动](docs/development/本地开发与启动.md)：环境、入口、检查及真实 API 验收。
 - [账号与组织使用说明](docs/development/账号与组织使用说明.md)：当前运行版本。
 - [桌面与 Agent 使用说明](docs/development/桌面与Agent使用说明.md)：当前客户端配置、Token 和 V2 MCP。
-- [Docker 部署](docs/development/Docker部署.md) / [数据库脚本](database/README.md)：现有服务的部署、备份及迁移限制。
+- [Kubernetes 生产发布](docs/development/Kubernetes部署.md) / [数据库脚本](database/README.md)。本机运行 `.\scripts\deploy.ps1 -Action Check` 检查线上状态，发布无需登录服务器或 Jenkins。
 - [V1 压缩基线与验收摘要](docs/archive/v1/README.md)：旧模型、历史证据及未验证边界。
 
 工程检查使用 `.\scripts\pnpm.ps1 check`；真实 API/数据库、浏览器、Electron 与外部 Agent 验证分别记录，不能相互替代。

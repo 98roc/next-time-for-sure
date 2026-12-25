@@ -47,8 +47,14 @@ export class IdentityService {
   async login(login: string, password: string, remoteAddress: string) {
     const result = await this.database.transaction(async (manager) => {
       const repository = new IdentityRepository(manager);
-      if (!await repository.reserveAttempt(digest(remoteAddress))) return { outcome: 'limited' };
+
+      // 先锁定实际账号，大小写变体、改名及跨设备尝试都共用额度；代理后的不同账号互不影响。
       const account = await repository.accountByLogin(login);
+
+      // 不存在的账号沿用来源限流，避免任意登录名无限创建计数记录。
+      const bucket = account ? digest(`login:account:${account.id}`) : digest(`login:unknown:${remoteAddress}`);
+      if (!await repository.reserveAttempt(bucket)) return { outcome: 'limited' };
+
       // 不存在的账号也执行同参数派生，减少账号枚举的时间差。
       const valid = await verifyPassword(password, account?.password_hash ?? `scrypt-v1$${'0'.repeat(32)}$${'0'.repeat(128)}`);
       if (!account || !valid || account.disabled) return { outcome: 'invalid' };

@@ -17,8 +17,13 @@ import time
 import uuid
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / '.cache' / 'deploy-tools'))
-import paramiko
+
+
+def ssh_library():
+    """仅旧版 Docker 部署和历史验收工具加载 SSH 依赖。"""
+    sys.path.insert(0, str(ROOT / '.cache' / 'deploy-tools'))
+    import paramiko
+    return paramiko
 
 NODE_IMAGE = 'node:24.21.0-alpine'
 WEB_IMAGE = 'nginx:1.30.6'
@@ -116,13 +121,18 @@ def pack_context(context, archive):
             add(child)
 
 
-def build_artifacts(directory):
-    """分离可复用生产依赖与版本产物；无需本机 Docker，不打包应用镜像。"""
-    for package in ['@ntfs/contracts', '@ntfs/ui', '@ntfs/api', '@ntfs/web']:
-        pnpm('--filter', package, 'build')
-    context = directory / 'context'
-    context.mkdir()
-    api = context / 'api'
+def build_packages(target):
+    """按依赖顺序只编译发布目标，不构建桌面和 MCP 安装产物。"""
+    pnpm('--filter', '@ntfs/contracts', 'build')
+    if target in ('Api', 'All'):
+        pnpm('--filter', '@ntfs/api', 'build')
+    if target in ('Web', 'All'):
+        pnpm('--filter', '@ntfs/ui', 'build')
+        pnpm('--filter', '@ntfs/web', 'build')
+
+
+def export_api(api):
+    """从共享锁文件导出独立的 API 运行目录，供容器镜像和旧挂载流程使用。"""
     # 使用共享锁文件导出已验证的依赖；旧版导出会重新解析版本并依赖在线包元数据。
     # 仅为本次导出注入工作区包，不修改开发工作区的安装方式或配置文件。
     pnpm('--config.inject-workspace-packages=true', '--filter', '@ntfs/api', '--prod', 'deploy', str(api))
@@ -138,6 +148,15 @@ def build_artifacts(directory):
         if not resolved.is_relative_to(api.resolve()):
             raise RuntimeError('Workspace export must contain its own contracts package')
         shutil.rmtree(resolved)
+
+
+def build_artifacts(directory):
+    """分离可复用生产依赖与版本产物；无需本机 Docker，不打包应用镜像。"""
+    build_packages('All')
+    context = directory / 'context'
+    context.mkdir()
+    api = context / 'api'
+    export_api(api)
     application = directory / 'application'
     runtime_api = application / 'apps/api'
     runtime_api.mkdir(parents=True)
@@ -216,12 +235,16 @@ def write_configs(directory, values):
     environment = directory / 'production.env'
     environment.write_text(''.join(key + '=' + value + '\n' for key, value in values.items()
                                    if key.startswith(('DB_', 'API_')) or key == 'NODE_ENV'), encoding='utf-8', newline='\n')
+    (directory / 'mysql.cnf').write_bytes(mysql_config(values))
+
+
+def mysql_config(values):
+    """生成 MySQL 客户端配置字节，K8s 备份只经标准输入传到容器内存盘。"""
     def quote(value):
         return '"' + value.replace('\\', '\\\\').replace('"', '\\"') + '"'
-    mysql = directory / 'mysql.cnf'
-    mysql.write_text('[client]\n' + ''.join(key + '=' + quote(values[field]) + '\n' for key, field in
+    return ('[client]\n' + ''.join(key + '=' + quote(values[field]) + '\n' for key, field in
                      [('host', 'DB_HOST'), ('port', 'DB_PORT'), ('user', 'DB_USERNAME'), ('password', 'DB_PASSWORD')])
-                     + 'default-character-set=utf8mb4\n', encoding='utf-8', newline='\n')
+            + 'default-character-set=utf8mb4\n').encode('utf-8')
 
 
 def main():
@@ -240,6 +263,7 @@ def main():
     release = time.strftime('%Y%m%d-%H%M%S') + '-' + uuid.uuid4().hex[:6]
     cache = ROOT / '.cache/deployment'
     cache.mkdir(parents=True, exist_ok=True)
+    paramiko = ssh_library()
     client = paramiko.SSHClient()
     client.load_system_host_keys()
     # 未知或变化的主机密钥必须由标准 SSH 首次核验，绝不静默忽略变化。

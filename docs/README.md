@@ -31,10 +31,10 @@
 
 2026-10-22 更新：[私人子任务、完成筛选和我的日报](design/V2.0我的工作设计.md)已发布生产；日报正文已去掉日期标题和“当日完成”标记。生产源码、数据库及分层验证见[实施记录](development/V2.0实施记录.md)，不能将旧 HTML 原型当作本次实现证据。
 
-使用说明随当前开发代码更新；Docker 与数据库运维须区分开发结构和未迁移生产。V1 历史行为不能作为 V2.0 功能清单。
+生产 Web 和 API 已于 2026-12-25 迁入 Kubernetes，沿用独立 MySQL。V1 历史行为不能作为 V2.0 功能清单。
 
 - [本地开发与启动](development/本地开发与启动.md)
-- [Docker 部署](development/Docker部署.md)
+- [Kubernetes 生产发布](development/Kubernetes部署.md) · [原 Docker 部署记录](development/Docker部署.md)
 - [账号与组织](development/账号与组织使用说明.md)
 - [桌面与 Agent](development/桌面与Agent使用说明.md)
 - [数据库脚本](../database/README.md)

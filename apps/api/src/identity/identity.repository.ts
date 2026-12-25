@@ -53,9 +53,10 @@ export class IdentityRepository {
   /** 主动退出撤销当前会话，不影响其他已登录设备。 */
   async revoke(hash: string): Promise<void> { await this.manager.query('DELETE FROM login_sessions WHERE token_hash = ?', [hash]); }
 
-  /** 限制同一来源的登录尝试；事务提交后才返回认证失败，保留节流计数。 */
+  /** 预占当前分桶的登录额度，成功与失败都计数，超限请求不延长时间窗口。 */
   async reserveAttempt(bucket: string): Promise<boolean> {
-    await this.manager.query('INSERT IGNORE INTO authentication_limits (bucket_hash, failures, window_start) VALUES (?, 0, UTC_TIMESTAMP(3))', [bucket]);
+    // 重复键直接获得排他锁，避免并发请求先持共享锁再同时升级造成死锁。
+    await this.manager.query('INSERT INTO authentication_limits (bucket_hash, failures, window_start) VALUES (?, 0, UTC_TIMESTAMP(3)) ON DUPLICATE KEY UPDATE failures = failures', [bucket]);
     await this.manager.query('UPDATE authentication_limits SET failures = IF(window_start < DATE_SUB(UTC_TIMESTAMP(3), INTERVAL 15 MINUTE), 0, failures), window_start = IF(window_start < DATE_SUB(UTC_TIMESTAMP(3), INTERVAL 15 MINUTE), UTC_TIMESTAMP(3), window_start) WHERE bucket_hash = ?', [bucket]);
     const rows: unknown = await this.manager.query('SELECT failures FROM authentication_limits WHERE bucket_hash = ? FOR UPDATE', [bucket]);
     const count = z.array(z.object({ failures: z.number() })).parse(rows)[0]?.failures ?? 0;

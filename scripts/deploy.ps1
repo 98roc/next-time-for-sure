@@ -1,24 +1,36 @@
 <#
 .SYNOPSIS
-Build and upload production artifacts for Docker bind-mount deployment.
+Build locally, push to Harbor and update the production Kubernetes deployments.
 .DESCRIPTION
-Prepare configures the server without publishing business code. Check is read-only.
-Validate tests compiled artifacts in temporary loopback-only containers, without migrations.
-Deploy backs up the database, migrates, starts containers and checks readiness.
-InitAdmin is an explicit, separate first-account operation.
+Check is read-only. Validate builds images locally without pushing or deploying.
+Use -LegacyDocker only for the retired Docker deployment workflow.
 #>
 param(
     [ValidateSet('Prepare', 'Check', 'Validate', 'Deploy', 'InitAdmin')]
     [string]$Action = 'Deploy',
-    [string]$Config = '.deploy.production.local',
+    [string]$Config = '',
     [string]$V2Cutover = '',
-    [string]$Python = 'python'
+    [string]$Python = 'python',
+    [ValidateSet('All', 'Api', 'Web')]
+    [string]$Target = 'All',
+    [switch]$LegacyDocker
 )
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $dependencyRoot = Join-Path $projectRoot '.cache\deploy-tools'
 Push-Location $projectRoot
 try {
+    if (-not $LegacyDocker) {
+        if (-not $Config) { $Config = '.deploy.k8s.local' }
+        if ($V2Cutover -or $Action -in @('Prepare', 'InitAdmin')) {
+            throw 'Legacy actions are not supported on Kubernetes.'
+        }
+        & $Python -B -u 'scripts/deployment/release.py' $Action $Target $Config
+        if ($LASTEXITCODE -ne 0) { throw 'Kubernetes release failed. Check the last completed stage.' }
+        return
+    }
+    if ($Target -ne 'All') { throw 'Legacy deployment does not support individual targets.' }
+    if (-not $Config) { $Config = '.deploy.production.local' }
     if (-not (Test-Path (Join-Path $dependencyRoot 'paramiko\__init__.py'))) {
         & $Python -m pip install --target $dependencyRoot 'paramiko==5.0.0' --disable-pip-version-check
         if ($LASTEXITCODE -ne 0) { throw 'Cannot install deployment SSH dependency.' }

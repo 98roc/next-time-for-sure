@@ -1,4 +1,6 @@
-# Docker 生产部署
+# 原 Docker 生产部署（已停用）
+
+> 2026-12-25 起日常发布请使用 [Kubernetes 生产发布](Kubernetes部署.md)。以下命令只适用于历史环境。旧容器和穿透服务已停用，禁止与 K8s API 同时连接生产库运行。历史流程须显式传入 `-LegacyDocker`。
 
 > 适用 V2.0 发布流程；V1 升级必须显式提供已演练的转换材料。开发、演练和生产实际执行状态分别见[V2.0 实施记录](V2.0实施记录.md)。
 
@@ -42,8 +44,8 @@ Copy-Item deploy/production.env.example .deploy.production.local
 在仓库根目录运行：
 
 ```powershell
-.\scripts\deploy.ps1 -Action Prepare
-.\scripts\deploy.ps1 -Action Check
+.\scripts\deploy.ps1 -LegacyDocker -Action Prepare
+.\scripts\deploy.ps1 -LegacyDocker -Action Check
 ```
 
 `Prepare` 在本机获取官方 Node 24.21.0 Alpine、Nginx 1.30.6 Debian 镜像，打包上传并导入服务器；创建私有目录、写入首次配置，验证 Node、线程、加密、Nginx HTTP 服务和数据库连接。已有服务器配置不会被准备流程覆盖。它不创建业务库、运行迁移或发布业务服务。
@@ -53,7 +55,7 @@ Docker Hub 拉取失败时，脚本可通过本机 Python HTTPS/系统代理下�
 需要验证当前代码的实际产物挂载时运行：
 
 ```powershell
-.\scripts\deploy.ps1 -Action Validate
+.\scripts\deploy.ps1 -LegacyDocker -Action Validate
 ```
 
 这会编译当前工作目录中的 API 和网页，导出生产依赖，通过只读目录挂载运行服务器已有基础镜像，检查生产依赖、只读数据库连接、API 存活、Nginx 转发和 SPA 页面。测试使用临时网络与随机回环端口，结束时回收测试容器、网络和测试产物目录；复用的依赖缓存保留，不执行业务迁移。首次部署前 readiness 返回 503 是预期行为，不能据此声称业务已就绪。
@@ -63,7 +65,7 @@ Docker Hub 拉取失败时，脚本可通过本机 Python HTTPS/系统代理下�
 代码修改完成并确认当前工作目录可发布后运行：
 
 ```powershell
-.\scripts\deploy.ps1
+.\scripts\deploy.ps1 -LegacyDocker
 ```
 
 默认动作为 `Deploy`，**会发布当前工作目录，包括尚未提交的源码修改**。只打包 API 编译结果、网页产物和运行配置模板，不发布 Electron 或 MCP 客户端，不上传开发配置或 SSH 凭据。无需构建、保存或上传应用镜像。基础镜像预置后一直复用；生产依赖单独按内容 SHA256 缓存，只有首次或内容变化时上传（含编译后的共享 contracts 包）。
@@ -73,7 +75,7 @@ Docker Hub 拉取失败时，脚本可通过本机 Python HTTPS/系统代理下�
 V1 生产升级必须使用经过审核的私有转换材料，否则脚本在停写前拒绝。材料包含 `decisions`（操作者及逐条补录批准）、隔离恢复演练得到的 `sourceHash` 和 `counts`，不得手工猜测摘要或数量：
 
 ```powershell
-.\scripts\deploy.ps1 -Action Deploy -V2Cutover .cache/v2-cutover.local.json
+.\scripts\deploy.ps1 -LegacyDocker -Action Deploy -V2Cutover .cache/v2-cutover.local.json
 ```
 
 切换在停写、完整备份和增量结构之后执行：来源摘要核对、事务转换、目标摘要与数量回读、登记实际备份、独立移除旧表，再启动新服务。任何失败保持停写并保留材料，不能自动运行 V1 对已转换的库写入。DDL 中断只能使用原切换材料继续或恢复完整备份；已升级 V2 的日常部署不传 `-V2Cutover`。
@@ -93,7 +95,7 @@ V1 生产升级必须使用经过审核的私有转换材料，否则脚本在�
 首次正式部署成功后单独执行：
 
 ```powershell
-.\scripts\deploy.ps1 -Action InitAdmin
+.\scripts\deploy.ps1 -LegacyDocker -Action InitAdmin
 ```
 
 程序仅在无账号时创建 `admin` 超级管理员，已有账号时拒绝；不会创建演示账号或业务数据。可在本地 `.deploy.production.local` 中设置 `INITIAL_ADMIN_PASSWORD`，须符合密码规则；留空时随机生成。指定密码通过 SSH 标准输入传递，不进入命令参数、运行环境或镜像。

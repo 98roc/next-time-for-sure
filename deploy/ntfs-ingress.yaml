@@ -1,0 +1,39 @@
+# 在应用命名空间内执行。只为 API 识别直接连接的 Web Pod，不提供新的外部入口。
+apiVersion: v1
+kind: Service
+metadata:
+  name: ntfs-web-peers
+  labels:
+    app.kubernetes.io/part-of: next-time-for-sure
+spec:
+  clusterIP: None
+  selector:
+    app: ntfs-web
+    app.kubernetes.io/part-of: next-time-for-sure
+  ports:
+    - port: 80
+      targetPort: 80
+---
+# 仅允许同命名空间下的本项目 Web Pod 访问 API。节点健康探针仍由集群处理。
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ntfs-api-from-web
+  labels:
+    app.kubernetes.io/part-of: next-time-for-sure
+spec:
+  podSelector:
+    matchLabels:
+      app: ntfs-api
+      app.kubernetes.io/part-of: next-time-for-sure
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: ntfs-web
+              app.kubernetes.io/part-of: next-time-for-sure
+      ports:
+        - protocol: TCP
+          port: 3100
