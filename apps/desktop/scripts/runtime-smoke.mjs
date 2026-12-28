@@ -32,11 +32,13 @@ async function main() {
   stage = 'security';
   const preferences = window.webContents.getLastWebPreferences();
   assert.equal(preferences.contextIsolation, true); assert.equal(preferences.nodeIntegration, false); assert.equal(preferences.sandbox, true);
+  // 窄侧栏以图标呈现入口，等待实际任务看板及当前路由，不依赖导航文字是否展开。
+  const boardReady = () => window.webContents.executeJavaScript(`Boolean(document.querySelector('main[aria-label="我的工作"] .mw-board') && document.querySelector('nav a[aria-label="我的工作"][aria-current="page"]'))`);
   for (let attempt = 0; attempt < 100; attempt++) {
-    if (await window.webContents.executeJavaScript('document.body.innerText.includes("我的工作")')) break;
+    if (await boardReady()) break;
     await delay(200);
   }
-  assert.equal(await window.webContents.executeJavaScript('document.body.innerText.includes("我的工作")'), true);
+  assert.equal(await boardReady(), true);
   assert.equal(await window.webContents.executeJavaScript('typeof require'), 'undefined');
   stage = 'renderer-write';
   const result = await window.webContents.executeJavaScript(`(async () => {
@@ -57,7 +59,7 @@ async function main() {
   await delay(6000);
   assert.equal(shown.length, 0, 'Startup must not replay the preexisting assignment');
   const create = async (title) => {
-    const response = await fetch(fixture.url + '/api/v1/v2/tasks', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: fixture.url, Cookie: fixture.leaderCookie, 'X-CSRF-Token': fixture.leaderCsrf }, body: JSON.stringify({ action: 'create_project', operationId: randomUUID(), task: { projectId: fixture.projectId, executorId: fixture.executorId, periodId: fixture.periodId, title, priority: 3, milestoneId: null, plannedDays: null } }) });
+    const response = await fetch(fixture.url + '/api/v1/v2/tasks', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: fixture.url, Cookie: fixture.leaderCookie, 'X-CSRF-Token': fixture.leaderCsrf }, body: JSON.stringify({ action: 'create_project', operationId: randomUUID(), task: { projectId: fixture.projectId, executorId: fixture.executorId, periodId: fixture.periodId, title, priority: 3, milestoneId: null, plannedDays: 1 } }) });
     assert.equal(response.status, 200);
   };
   await create('Electron 在线系统消息验收');

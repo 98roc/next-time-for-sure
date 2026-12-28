@@ -91,7 +91,7 @@ try {
 
   // 尚未填写任务必填值也能建目标，刷新失败仍能选中，放弃任务后目标在原项目可用。
   await page.goto(base + '/personal');
-  await page.getByRole('button', { name: '＋ 新建任务', exact: true }).click();
+  await page.getByRole('button', { name: '新建任务', exact: true }).click();
   assert.equal(await quick().count(), 0);
   await source.selectOption(ordinaryProject.id);
   assert.equal(await quick().count(), 0);

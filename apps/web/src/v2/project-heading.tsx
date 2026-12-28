@@ -1,3 +1,4 @@
+import { ProjectMark } from '../layout/portraits';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useWorkspace } from './workspace';
@@ -33,7 +34,7 @@ export function ProjectHeading({ projectId, entry, handle, details, actions, lev
 
   return <header className="v2-project-heading">
     <div className="v2-project-summary">
-      <Heading className="v2-project-title">{handle}<ProjectLink projectId={projectId} entry={entry} /></Heading>
+      <Heading className="v2-project-title">{handle}<ProjectMark project={project} /><ProjectLink projectId={projectId} entry={entry} /></Heading>
       {details}
     </div>
     <div className="v2-project-actions"><span className="v2-project-leads">研发负责人 {leads || '未设置'}</span>{actions}</div>

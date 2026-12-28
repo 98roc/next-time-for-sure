@@ -1,3 +1,4 @@
+import { ProjectMark } from '../layout/portraits';
 import { useRef } from 'react';
 import { createOperationId } from '../identity/operation-id';
 import { useWorkspace } from './workspace';
@@ -39,7 +40,7 @@ export function useProjectSort(defaultIds: string[], target: 'projects' | 'tasks
       const index = ids.indexOf(id);
       if (event.key === 'ArrowUp' && index > 0) move(id, ids[index - 1] ?? null);
       if (event.key === 'ArrowDown' && index < ids.length - 1) move(id, ids[index + 2] ?? null);
-    }}>⠿{compact && <span>{title}</span>}</button>;
+    }}>⠿{compact && <><ProjectMark project={data.projects.find((item) => item.id === id) ?? { id }} /><span>{title}</span></>}</button>;
   }
   function rowProps(id: string) {
     return { 'data-sort-id': id };

@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { EntityManager } from 'typeorm';
+import { avatarSchema } from '@ntfs/contracts';
 import { z } from 'zod';
 import { sessionLifetimeSeconds } from './session-policy.js';
 
 const accountSchema = z.object({
-  id: z.string(), login_name: z.string(), display_name: z.string(), password_hash: z.string(),
+  id: z.string(), login_name: z.string(), display_name: z.string(), avatar: avatarSchema, password_hash: z.string(),
   is_super_admin: z.number(), disabled: z.number(), must_change_password: z.number(), version: z.number(),
   team_id: z.string().nullable().optional(),
 });
@@ -42,6 +43,11 @@ export class IdentityRepository {
   async renewSession(hash: string): Promise<boolean> {
     const result: unknown = await this.manager.query('UPDATE login_sessions SET expires_at = DATE_ADD(UTC_TIMESTAMP(3), INTERVAL ? SECOND) WHERE token_hash = ? AND expires_at > UTC_TIMESTAMP(3)', [sessionLifetimeSeconds, hash]);
     return z.object({ affectedRows: z.number() }).parse(result).affectedRows > 0;
+  }
+
+  /** 调用者已在同一事务内持有账号行锁并核对版本。 */
+  async setAvatar(id: string, avatar: number | null): Promise<void> {
+    await this.manager.query('UPDATE accounts SET avatar = ?, version = version + 1, updated_at = UTC_TIMESTAMP(3) WHERE id = ?', [avatar, id]);
   }
 
   /** 改密撤销全部旧会话，更新版本及审计。 */

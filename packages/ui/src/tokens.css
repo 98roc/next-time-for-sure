@@ -1,12 +1,20 @@
 :root {
   color-scheme: light dark;
-  --accent: light-dark(#5066a6, #a8b9ee);
-  --selected: light-dark(#eef1fa, #292f43);
-  --canvas: light-dark(#f5f6f9, #17191e);
-  --surface: light-dark(#fff, #20232a);
-  --text: light-dark(#242730, #edf0f5);
-  --muted: light-dark(#686e7c, #a3aab7);
-  --line: light-dark(#e3e6ed, #363b47);
+  --accent: light-dark(#536281, #aec1ef);
+  --selected: light-dark(#eef1fa, #30374b);
+  --canvas: light-dark(#f6f6f8, #17191e);
+  --surface: light-dark(#fff, #22252c);
+  --text: light-dark(#1d222d, #f3f4f8);
+  --muted: light-dark(#626a7b, #b0b7c6);
+  --line: light-dark(#e1e4eb, #383e4a);
+  --edge: light-dark(#d5dbe7, #484f5e);
+  --blue: light-dark(#405fb1, #a4befc);
+  --ice: light-dark(#edf2ff, #293754);
+  --done: light-dark(#60567e, #c0b5eb);
+  --done-bg: light-dark(#f1eff9, #38344c);
+  --brand: light-dark(#536281, #aabfec);
+  --on-brand: light-dark(#fff, #161c2a);
+  --paper-shadow: 0 2px 4px light-dark(#19253508, #0002);
   --radius: 10px;
   font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
 }
@@ -16,5 +24,5 @@ button, a { -webkit-tap-highlight-color: transparent; }
 button { font: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .status-badge { display: inline-flex; padding: 5px 10px; border-radius: 6px; font-size: 12px; background: var(--selected); color: var(--accent); }
-.status-badge--success { background: #e6f2ea; color: #28643a; }
+.status-badge--success { background: var(--done-bg); color: var(--done); }
 .status-badge--warning { background: #fff0d8; color: #855a18; }

@@ -1,4 +1,4 @@
-#ntfs-weekly-demo .w-app{--w-accent:light-dark(#5066a6,#a8b9ee);--w-selected:light-dark(#eef1fa,#292f43);--w-canvas:light-dark(#f5f6f9,#17191e);--w-surface:light-dark(#ffffff,#20232a);--w-text:light-dark(#242730,#edf0f5);--w-muted:light-dark(#686e7c,#a3aab7);--w-line:light-dark(#e3e6ed,#363b47);--w-on-accent:light-dark(#ffffff,#17191e);--w-green:light-dark(#28643a,#9bd5aa);--w-green-bg:light-dark(#eaf4ed,#23372c);--w-amber:light-dark(#855a18,#e3bb7d);--w-amber-bg:light-dark(#fff3df,#392f22);--w-shade:light-dark(#131a3455,#00000088);--w-row-space:12px;font:14px/1.6 'Segoe UI','Microsoft YaHei',sans-serif;color:var(--w-text);background:var(--w-canvas);min-height:1000px;position:relative;isolation:isolate;border:1px solid var(--w-line);border-radius:10px;overflow:clip}
+#ntfs-weekly-demo .w-app{--w-amber:light-dark(#855a18,#e3bb7d);--w-amber-bg:light-dark(#fff3df,#392f22);--w-shade:light-dark(#131a3455,#00000088);--w-row-space:12px;font:14px/1.6 'Segoe UI','Microsoft YaHei',sans-serif;color:var(--w-text);background:var(--w-canvas);min-height:1000px;position:relative;isolation:isolate;border:1px solid var(--w-line);border-radius:10px;overflow:clip}
 #ntfs-weekly-demo .w-app *{box-sizing:border-box}
 #ntfs-weekly-demo .w-app [hidden]{display:none!important}
 #ntfs-weekly-demo .w-app h1,#ntfs-weekly-demo .w-app h2,#ntfs-weekly-demo .w-app h3,#ntfs-weekly-demo .w-app p{margin:0}
@@ -8,22 +8,21 @@
 #ntfs-weekly-demo .w-app button,#ntfs-weekly-demo .w-app input,#ntfs-weekly-demo .w-app select,#ntfs-weekly-demo .w-app textarea{font:inherit;color:inherit}
 #ntfs-weekly-demo .w-app button{touch-action:manipulation}
 #ntfs-weekly-demo .w-app :focus-visible{outline:2px solid var(--w-accent);outline-offset:3px}
-#ntfs-weekly-demo .w-app svg{width:16px;height:16px;flex-shrink:0}
+#ntfs-weekly-demo .w-app svg:not([viewBox]){width:16px;height:16px;flex-shrink:0}
 #ntfs-weekly-demo .w-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
 #ntfs-weekly-demo .w-subtitle{font-size:13px;color:var(--w-muted);margin-top:5px!important}
 #ntfs-weekly-demo .w-muted{color:var(--w-muted)}
 #ntfs-weekly-demo .w-small{font-size:12px}
 #ntfs-weekly-demo .w-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
 #ntfs-weekly-demo .w-between{justify-content:space-between}
-#ntfs-weekly-demo .w-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;border:1px solid var(--w-line);border-radius:7px;background:var(--w-surface);padding:6px 11px;font-size:12px!important;white-space:nowrap}
+#ntfs-weekly-demo .w-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;border:1px solid var(--w-line);border-radius:7px;background:var(--w-surface);padding:6px 11px;font-size:13px;white-space:nowrap}
 #ntfs-weekly-demo .w-button:hover{border-color:var(--w-accent);background:var(--w-selected)}
 #ntfs-weekly-demo .w-button.primary{background:var(--w-accent);border-color:var(--w-accent);color:var(--w-on-accent)}
 #ntfs-weekly-demo .w-button:disabled{opacity:.5;cursor:default}
 #ntfs-weekly-demo .w-link{display:inline-flex;align-items:center;gap:4px;background:transparent;border:0;color:var(--w-accent)!important;padding:4px 0;font-size:12px!important;text-align:left}
 #ntfs-weekly-demo .w-link:hover{text-decoration:underline}
 #ntfs-weekly-demo .w-periods{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--w-column-gap,28px);margin-bottom:4px}
-#ntfs-weekly-demo .w-periods>.w-field{padding:13px 16px 16px;background:var(--w-surface);border:1px solid var(--w-line);border-top:3px solid var(--w-accent);border-radius:9px;font-size:14px;font-weight:600}
-#ntfs-weekly-demo .w-periods>.w-field:first-child{border-top-color:var(--w-muted)}
+
 #ntfs-weekly-demo .w-field{display:grid;gap:6px;min-width:0;font-size:12px;color:var(--w-muted)}
 #ntfs-weekly-demo .w-app select,#ntfs-weekly-demo .w-app input:not([type=checkbox],[type=radio]),#ntfs-weekly-demo .w-app textarea{width:100%;min-width:0;border:1px solid var(--w-line);border-radius:7px;background:var(--w-surface);color:var(--w-text);padding:8px 10px;font-size:13px}
 #ntfs-weekly-demo .w-app textarea{resize:vertical;line-height:1.8;min-height:132px}

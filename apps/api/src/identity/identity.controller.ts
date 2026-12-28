@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Header, HttpCode, Post, Req, Res } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { changePasswordSchema, loginSchema } from '@ntfs/contracts';
+import { changeAvatarSchema, changePasswordSchema, loginSchema } from '@ntfs/contracts';
 import { IdentityService } from './identity.service.js';
 import { clientAddress, webProxyLookup } from './client-address.js';
 import { assertSameOrigin, csrfHeader, parseBody, sessionToken, setSessionCookie } from './http.js';
@@ -28,6 +28,15 @@ export class IdentityController {
   @Get('me') @Header('Cache-Control', 'no-store')
   @ApiOperation({ summary: '当前登录身份' })
   me(@Req() request: IncomingMessage) { return this.identity.current(sessionToken(request)); }
+
+  /** 只接受当前浏览器会话的本人头像，不接受目标账号或文件。 */
+  @Post('avatar') @HttpCode(200) @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: '选择或重置本人头像' })
+  avatar(@Body() body: unknown, @Req() request: IncomingMessage) {
+    assertSameOrigin(request);
+    const input = parseBody(changeAvatarSchema, body);
+    return this.identity.changeAvatar(sessionToken(request), csrfHeader(request), input.avatar, input.version);
+  }
 
   /** 改密后清除当前Cookie并要求重新登录。 */
   @Post('password') @HttpCode(204)

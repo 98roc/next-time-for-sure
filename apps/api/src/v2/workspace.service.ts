@@ -48,18 +48,21 @@ export class V2WorkspaceService {
       const projectIds = context.projects.map((project) => project.id), visible = await tasks.visible(context.actor.id, projectIds);
       const backlog = await projects.backlog(projectIds);
       const settings = context.teamId ? await planning.settings(context.teamId) : { messages: [], version: 0 };
+      const directory = new Map(context.organization.projects.map((project) => [project.id, project]));
+      const privateWork = new PersonalWorkRepository(manager);
       const editable = visible.filter((task) => canChangeTaskStatus(context.actor, task, context.projects.find((project) => project.id === task.projectId)));
       return {
         teams: context.organization.teams.filter((team) => context.actor.isSuperAdmin || team.id === context.actor.teamId),
         planningLabels: await new V2PlanningLabelsRepository(manager).read(visible.map((task) => task.id)),
         taskReminders: await new V2TaskReminderRepository(manager).read(editable.map((task) => task.id)),
         periodWindow: context.teamId ? await planning.periodWindow(context.teamId) : { before: v2PeriodWindowLimits.before, after: v2PeriodWindowLimits.after, version: 0 },
-        personalPreferences: await new PersonalWorkRepository(manager).preferences(context.actor.id),
+        personalPreferences: await privateWork.preferences(context.actor.id),
+        subtaskProgress: await privateWork.progress(context.actor.id, visible.filter((task) => task.executorId === context.actor.id).map((task) => task.id)),
         categoryPeriodFilters: await personal.periodFilterCategoryIds(context.actor.id),
         orders: await readProjectOrders(manager, context, backlog),
         team: context.organization.teams.find((team) => team.id === context.teamId) ?? null, teamMessages: settings.messages, teamVersion: settings.version, teamLeader: context.teamLeader, today, naturalWeekStart: naturalWeek(today).startOn,
         accounts: context.organization.accounts.filter((account) => (account.teamId === context.teamId && context.teamId !== null) || (context.actor.isSuperAdmin && account.id === context.actor.id)),
-        projects: context.projects.map((project) => ({ id: project.id, teamId: project.teamId, archivedOn: project.archivedOn, name: context.organization.projects.find((entry) => entry.id === project.id)?.name ?? '', version: context.organization.projects.find((entry) => entry.id === project.id)?.version ?? 0, members: project.members, canContribute: canParticipateProject(context.actor, project), canManage: canManageProject(context.actor, project), canCreate: canCreateProjectTask(context.actor, project, context.actor.id) || canManageProject(context.actor, project), canConfirmMilestone: canConfirmMilestone(context.actor, { projectId: project.id }, project) })),
+        projects: context.projects.map((project) => ({ id: project.id, teamId: project.teamId, archivedOn: project.archivedOn, name: directory.get(project.id)?.name ?? '', icon: directory.get(project.id)?.icon ?? null, version: directory.get(project.id)?.version ?? 0, members: project.members, canContribute: canParticipateProject(context.actor, project), canManage: canManageProject(context.actor, project), canCreate: canCreateProjectTask(context.actor, project, context.actor.id) || canManageProject(context.actor, project), canConfirmMilestone: canConfirmMilestone(context.actor, { projectId: project.id }, project) })),
         periods: context.teamId ? await planning.periods(context.teamId) : [], tasks: visible, arrangements: await tasks.arrangements(visible.map((task) => task.id)), milestones: await projects.milestones(projectIds), backlog,
         categories: await personal.categories(context.actor.id), placements: (await personal.placements(context.actor.id)).filter((row) => visible.some((task) => task.id === row.taskId && task.executorId === context.actor.id)), personalVersion: await personal.version(context.actor.id),
       };

@@ -3,6 +3,8 @@ import { passwordHint, passwordSchema } from '@ntfs/contracts';
 import type { FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AvatarSettings } from './avatar-settings';
+import { DeskScene } from '../layout/desk-heading';
 import { Brand } from '../layout/app-shell';
 import { changePassword, currentIdentity, login, logout } from './api';
 import { PasswordField } from './password-field';
@@ -44,11 +46,11 @@ export function AccountPage() {
   const feedback = <>{notice && <p role="status" className="account-notice">{notice}</p>}{action.error && <p role="alert" className="form-error account-notice">{action.error.message}</p>}</>;
 
   if (identity.isPending || identity.isError) return <div className="identity-layout"><header className="identity-brand"><Brand /></header><main className="identity-card panel">{identity.isPending ? <p role="status">正在检查登录状态…</p> : <div role="alert"><p>暂时无法连接服务。</p><button onClick={() => { void identity.refetch(); }}>重新连接</button></div>}</main></div>;
-  if (!user) return <div className="identity-layout"><header className="identity-brand"><Brand /></header><main className="identity-card panel"><h1>登录工作空间</h1><p className="subtitle">下次一定，从这次开始。</p>{feedback}<LoginForm pending={action.isPending} submit={(loginName, password) => action.mutate({ type: 'login', loginName, password })} /><p className="footnote">账号由管理员创建。忘记密码请联系管理员。</p></main></div>;
+  if (!user) return <div className="identity-layout login-layout"><section className="login-art"><strong>下次一定</strong><DeskScene kind="work" text="你上次也是这么说的。" /></section><header className="identity-brand"><Brand /></header><main className="identity-card panel"><h1>登录工作空间</h1>{feedback}<LoginForm pending={action.isPending} submit={(loginName, password) => action.mutate({ type: 'login', loginName, password })} /><p className="footnote">账号由管理员创建。忘记密码请联系管理员。</p></main></div>;
 
   return <div className="identity-layout account-settings"><header className="account-topbar"><Brand />{!user.mustChangePassword && <Link to={back}>← 返回{user.isSuperAdmin ? '系统管理' : '工作空间'}</Link>}</header>
     <main className="account-container" aria-label="账号设置">
-      <section className="account-profile"><span className="account-avatar" aria-hidden="true">{user.displayName.slice(0, 1)}</span><div><h2>{user.displayName}</h2><p>登录账号：{user.loginName}</p></div><span className="account-badge">{user.isSuperAdmin ? '系统管理员' : '个人账号'}</span></section>
+      <section className="account-profile"><AvatarSettings key={user.id} user={user} /><div><h2>{user.displayName}</h2><p>登录账号：{user.loginName}</p></div><span className="account-badge">{user.isSuperAdmin ? '系统管理员' : '个人账号'}</span></section>
       <div className="account-grid"><aside className="account-navigation"><nav aria-label="账号设置分类"><button aria-current={section === 'password' ? 'page' : undefined} disabled={action.isPending} onClick={() => { setSection('password'); action.reset(); }}>登录密码<span>修改密码，保护账号</span></button>{!user.mustChangePassword && <button aria-current={section === 'tokens' ? 'page' : undefined} disabled={action.isPending} onClick={() => { setSection('tokens'); action.reset(); }}>Agent 访问令牌<span>连接外部 Agent</span></button>}</nav><div className="account-session"><span>当前登录会话</span><button disabled={action.isPending} onClick={() => action.mutate({ type: 'logout' })}>退出登录</button></div></aside>
         <section className="account-content" aria-label={section === 'password' ? '登录密码' : 'Agent 访问令牌'}>{feedback}{user.mustChangePassword || section === 'password' ? <><header className="account-section-heading"><h2>{user.mustChangePassword ? '设置你的登录密码' : '修改登录密码'}</h2><p>{user.mustChangePassword ? '首次登录，请先将临时密码修改为你自己的密码。' : '使用与其他平台不同的密码，降低账号泄露风险。'}</p></header><PasswordForm pending={action.isPending} submit={(current, replacement) => action.mutate({ type: 'password', current, replacement })} /></> : <TokenPanel key={user.id} identity={user} />}</section>
       </div>

@@ -57,7 +57,9 @@ export async function mutateTeam(manager: EntityManager, context: V2Context, com
   const id = command.action === 'create_project' ? await repository.createProject(teamId, command.name) : command.projectId;
   await manager.query('DELETE FROM project_members WHERE project_id=?', [id]);
   for (const member of command.members) await manager.query('INSERT INTO project_members(project_id,account_id,roles_json) VALUES (?,?,?)', [id, member.accountId, JSON.stringify(member.roles)]);
-  await manager.query('UPDATE projects SET name=?,version=version+1 WHERE id=?', [command.name, id]);
-  await manager.query("INSERT INTO v2_object_events(id,team_id,project_id,object_id,actor_id,action,payload_json,occurred_at) VALUES (?,?,?,?,?,'project.configured',?,UTC_TIMESTAMP(3))", [randomUUID(), teamId, id, id, context.actor.id, JSON.stringify({ before: previous ?? null, after: { name: command.name, members: command.members } })]);
+  // 旧客户端省略图标时保留原值，只有显式选择自动分配才重置。
+  const icon = command.icon === undefined ? previous?.icon ?? null : command.icon;
+  await manager.query('UPDATE projects SET name=?,icon=?,version=version+1 WHERE id=?', [command.name, icon, id]);
+  await manager.query("INSERT INTO v2_object_events(id,team_id,project_id,object_id,actor_id,action,payload_json,occurred_at) VALUES (?,?,?,?,?,'project.configured',?,UTC_TIMESTAMP(3))", [randomUUID(), teamId, id, id, context.actor.id, JSON.stringify({ before: previous ?? null, after: { name: command.name, icon, members: command.members } })]);
   return [id];
 }

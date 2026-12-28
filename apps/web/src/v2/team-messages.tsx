@@ -17,7 +17,7 @@ export function TeamMessages() {
       event.preventDefault();
       void action.act(async () => { await run('team', { action: 'set_messages', operationId: createOperationId(), version, messages }); modal.finish(); });
     }}>
-      <p className="v2-context">成员每次进入或刷新“我的工作”时随机展示一条，停留期间不切换。未配置或全部清空后不展示。</p>
+      <p className="v2-context">每次进入“我的工作”随机展示一条。短句由猫说，长句放进便签。配置多条时点猫可换一句，全部清空后使用内置吐槽。</p>
       <fieldset className="v2-message-fields" disabled={action.busy}>
         {rows.map((row, index) => <div className="v2-message-row" key={row.id}>
           <Field label={`标语 ${index + 1}`}><textarea aria-label={`标语 ${index + 1}`} rows={2} maxLength={v2TeamMessageLimits.length} value={row.text} onChange={(event) => setRows(rows.map((entry) => entry.id === row.id ? { ...entry, text: event.target.value } : entry))} /></Field>

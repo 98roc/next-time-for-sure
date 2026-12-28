@@ -1,8 +1,10 @@
+import { DeskHeading } from '../layout/desk-heading';
+import { Icon } from '../layout/icon';
 import { useEffect, useState } from 'react';
 import { pickTeamMessage, timeGreeting } from './greeting';
 
-/** 问候按分钟更新；标语仅在页面挂载或当前句被移除时抽取，轮询与任务操作不换句。 */
-export function PersonalWelcome({ name, messages }: { name: string; messages: string[] }) {
+/** 问候按分钟更新；标语仅在主动切换、页面挂载或当前句被移除时抽取，轮询与任务操作不换句。 */
+export function PersonalWelcome({ name, messages, today }: { name: string; messages: string[]; today: string }) {
   const [greeting, setGreeting] = useState(timeGreeting);
   const [selected, setSelected] = useState(() => pickTeamMessage(messages));
   useEffect(() => {
@@ -17,5 +19,11 @@ export function PersonalWelcome({ name, messages }: { name: string; messages: st
   useEffect(() => {
     if (selected === null || !messages.includes(selected)) setSelected(pickTeamMessage(messages));
   }, [messages, selected]);
-  return <div><h1>{greeting}，{name}</h1>{selected !== null && messages.includes(selected) && <p id="mw-team-phrase">{selected}</p>}</div>;
+  const message = selected && messages.includes(selected) ? selected : null;
+  const alternatives = messages.filter((line) => line !== message);
+  const date = new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', dateStyle: 'full' }).format(new Date(today));
+  return <DeskHeading kind="work" title={`${greeting}，${name}`} message={message}
+    nextMessage={alternatives.length ? () => setSelected(pickTeamMessage(alternatives)) : undefined}>
+    <Icon name="date" size={16} /><time dateTime={today}>{date}</time>
+  </DeskHeading>;
 }

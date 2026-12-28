@@ -3,9 +3,9 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { currentIdentity } from '../identity/api';
 import { V2Shell } from '../v2/shell';
 
-/** 品牌标志沿用已确认原型中的错位方块。 */
+/** 登录和账号设置共用工作区的猫头像标志。 */
 export function Brand() {
-  return <span className="app-brand"><span className="app-mark" aria-hidden="true" /><span><strong>下次一定</strong><small>NEXT TIME, FOR SURE</small></span></span>;
+  return <span className="app-brand"><img width="43" height="36" src="/favicon.svg" alt="" /><span><strong>下次一定</strong><small>NEXT TIME, FOR SURE</small></span></span>;
 }
 
 /** 业务页面共享导航和身份入口；首次改密完成前不开放工作区。 */

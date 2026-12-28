@@ -1,0 +1,77 @@
+/* 跨业务页面的控件与内容区域。按钮背景只用于主操作，状态在浅色底上区分。 */
+:is(#nt-project,#ntfs-weekly-demo,#ntfs-my-work).v2-scope :is(button.nt-primary,button.mw-primary,button.w-button.primary) {
+  background:var(--brand); color:var(--on-brand); border:1px solid transparent; font-weight:600; box-shadow:0 2px 4px #1c234414; border-radius:9px;
+}
+:is(#nt-project,#ntfs-weekly-demo) :is(.nt-tools,.w-toolbar,.desk-team-tools,.weekly-actions) button:has(.desk-icon) {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap;
+}
+:is(#nt-project,#ntfs-weekly-demo).v2-scope :is(.nt-tools,.w-toolbar,.desk-team-tools) button { border-radius:8px; font-size:14px; }
+:is(#nt-project,#ntfs-weekly-demo).v2-scope .nt-project,
+#ntfs-weekly-demo.v2-scope .w-project:not(.is-sorting) {
+  border-radius:13px; border:1px solid var(--line); background:var(--surface); box-shadow:var(--paper-shadow);
+}
+:is(#nt-project,#ntfs-weekly-demo).v2-scope :is(.v2-project-heading,.w-person-head) {
+  padding:13px 17px; margin:0; border-radius:13px 13px 0 0; border:0; border-bottom:1px solid var(--line);
+}
+#ntfs-weekly-demo.v2-scope .w-project>.v2-project-heading { margin:0; border:0; border-bottom:1px solid var(--line); border-radius:13px 13px 0 0; }
+#ntfs-weekly-demo .w-project .w-columns { gap:0; align-items:stretch; }
+#ntfs-weekly-demo .w-project .w-column { border:0; border-radius:0 0 13px 13px; padding:14px 18px; }
+#ntfs-weekly-demo .w-column+.w-column { border-left:1px solid var(--line); }
+#ntfs-weekly-demo .w-toolbar,#nt-project .nt-tools:has(.desk-end) { justify-content:flex-start; margin:0 0 18px; }
+#ntfs-weekly-demo .w-toolbar .weekly-actions,#nt-project .desk-end { margin-left:auto; }
+#ntfs-weekly-demo .w-periods { gap:18px; margin-bottom:16px; }
+#ntfs-weekly-demo .w-periods .w-field {
+  display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;
+  padding:7px 10px 7px 16px; background:var(--surface); border:1px solid var(--line); color:var(--text); border-radius:11px;
+}
+#ntfs-weekly-demo .period-name { display:flex; align-items:center; gap:8px; font-size:15px; font-weight:600; }
+#ntfs-weekly-demo .period-name svg { color:var(--muted); }
+#ntfs-weekly-demo .period-choice { display:flex; align-items:center; position:relative; margin-left:auto; max-width:100%; }
+#ntfs-weekly-demo .period-choice svg { position:absolute; right:8px; color:var(--muted); }
+#ntfs-weekly-demo .w-periods .period-choice select {
+  appearance:none; padding:7px 28px 7px 9px; width:auto; min-height:34px; border:0; border-radius:7px; color:var(--muted);
+  font-size:13px; font-weight:400; font-variant-numeric:tabular-nums; background:transparent; cursor:pointer;
+}
+#ntfs-weekly-demo .w-periods .period-choice select:is(:hover,:focus-visible) { background:var(--canvas); color:var(--text); }
+#ntfs-weekly-demo .period-choice option { color:var(--text); background:var(--surface); }
+@media(forced-colors:active) {
+  #ntfs-weekly-demo .w-periods .period-choice select { appearance:auto; }
+  #ntfs-weekly-demo .period-choice svg { display:none; }
+}
+#ntfs-weekly-demo .w-project { margin-bottom:18px; }
+:is(#nt-project,#ntfs-weekly-demo).v2-scope :is(button.w-project-sort-handle,button.v2-project-sort-handle) { display:flex; align-items:center; gap:12px; min-height:60px; padding:10px 16px; font-size:16px; font-weight:600; border-radius:12px; }
+:is(#nt-project,#ntfs-weekly-demo).v2-scope :is(.w-segment,.desk-team-tools .nt-tabs) {
+  display:inline-flex; align-items:center; border:0; gap:3px; margin:0; background:var(--line); border-radius:10px; padding:4px;
+}
+:is(#nt-project,#ntfs-weekly-demo).v2-scope :is(.w-segment,.desk-team-tools .nt-tabs) button {
+  min-height:31px; border:0; border-radius:7px; background:none; padding:5px 15px; color:var(--muted);
+}
+:is(#nt-project,#ntfs-weekly-demo).v2-scope :is(.w-segment,.desk-team-tools .nt-tabs) button[aria-pressed=true] {
+  background:var(--surface); color:var(--text); font-weight:600; box-shadow:0 1px 3px #0001;
+}
+.desk-team-tools { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:18px; }
+.desk-team-tools .nt-tabs { margin-right:auto!important; }
+#nt-project .desk-team-tools .nt-quiet { background:none; border-color:transparent; color:var(--text); }
+.desk-team-table { background:var(--surface); border-radius:14px; border:1px solid var(--line); box-shadow:var(--paper-shadow); }
+#nt-project .desk-team-table .nt-tools { padding:16px 20px; margin:0; }
+#nt-project.v2-scope .desk-team-table .nt-project { margin:0; border:0; border-radius:0 0 14px 14px; box-shadow:none; }
+#nt-project .desk-team-table :is(td,th) { padding:13px 20px; vertical-align:middle; font-size:14px; }
+#nt-project .desk-team-table th { background:color-mix(in srgb,var(--surface) 44%,var(--canvas)); font-size:13px; color:var(--muted); font-weight:500; }
+#nt-project .desk-team-table td:last-child button { min-height:28px; border:0; padding:3px 6px; background:transparent; color:var(--accent); }
+#nt-project .desk-team-table td:last-child button:hover { background:var(--ice); }
+.desk-enabled,.desk-off { display:inline-flex; align-items:center; gap:5px; background:var(--done-bg); color:var(--done); padding:3px 9px; border-radius:30px; font-size:12px; }
+.desk-enabled::before { content:'✓'; }
+.desk-off { background:var(--canvas); color:var(--muted); }
+.v2-page:has(.v2-project-identity) { padding-top:12px; }
+#nt-project .desk-team-table .v2-option-note { display:inline-block; padding:3px 8px; border-radius:6px; color:var(--done); background:var(--done-bg); margin-left:12px; }
+#ntfs-weekly-demo .w-task-person .desk-avatar { margin-right:6px; }
+#ntfs-weekly-demo .w-task-person { white-space:normal; overflow-wrap:anywhere; }
+#ntfs-weekly-demo.v2-scope .w-project .w-plan-actions .w-button.primary { background:var(--ice); color:var(--blue); box-shadow:none; }
+@media(max-width:800px) {
+  #ntfs-weekly-demo .w-project .w-columns { grid-template-columns:1fr; }
+  #ntfs-weekly-demo .w-column+.w-column { border-left:0; border-top:1px solid var(--line); }
+  #ntfs-weekly-demo .w-toolbar .weekly-actions { margin-left:0; }
+  #ntfs-weekly-demo .w-periods { gap:7px; }
+  .desk-team-tools { gap:5px; }
+  #nt-project .desk-team-table .nt-tools { padding:12px; }
+}

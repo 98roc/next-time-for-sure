@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { v2PersonalPreferencesSchema } from './v2-personal-work.js';
 import { v2WorkNoteSchema, v2TaskRemarkSchema, v2CompletionSchema, v2ArrangementsInputSchema, v2PlanningLabelSchema, v2TaskReminderPlanSchema, v2TaskReminderSchema } from './v2.js';
 import { v2IdSchema as id, v2VersionSchema as version, v2InstantSchema, v2RequiredPlannedDaysSchema, v2StatusSchema, v2PrioritySchema, v2DateSchema, v2PeriodSchema, v2CategorySchema, v2MilestoneSchema, v2TaskSchema, v2TaskEventSchema, v2ProjectTaskInputSchema } from './v2.js';
-import { directoryAccountSchema, projectRoleSchema, teamSchema } from './organization.js';
+import { projectIconSchema, directoryAccountSchema, projectRoleSchema, teamSchema } from './organization.js';
 
 const operation = { operationId: id };
 const confirmation = z.string().regex(/^[a-f0-9]{64}$/u);
@@ -18,7 +18,7 @@ export const v2PeriodWindowCountsSchema = z.object({
 export const v2PeriodWindowSchema = v2PeriodWindowCountsSchema.extend({ version });
 export type V2PeriodWindow = z.infer<typeof v2PeriodWindowSchema>;
 export const v2TeamMessagesSchema = z.array(z.string().trim().max(v2TeamMessageLimits.length)).max(v2TeamMessageLimits.count).transform((messages) => messages.filter(Boolean));
-export const v2ProjectSchema = z.object({ id, teamId: id, name, version, archivedOn: v2DateSchema.nullish(), members: z.array(z.object({ accountId: id, roles: z.array(projectRoleSchema) })), canManage: z.boolean(), canCreate: z.boolean(), canConfirmMilestone: z.boolean(), canContribute: z.boolean().optional() });
+export const v2ProjectSchema = z.object({ id, teamId: id, name, icon: projectIconSchema.optional(), version, archivedOn: v2DateSchema.nullish(), members: z.array(z.object({ accountId: id, roles: z.array(projectRoleSchema) })), canManage: z.boolean(), canCreate: z.boolean(), canConfirmMilestone: z.boolean(), canContribute: z.boolean().optional() });
 export const v2BacklogSchema = z.object({ id, createdAt: v2InstantSchema, projectId: id, creatorId: id, title: z.string(), priority: v2PrioritySchema, version, convertedTaskId: id.nullable(), sourceTaskId: id.nullish(), remark: v2TaskRemarkSchema.optional(), deletedAt: v2InstantSchema.nullable() });
 export type V2Backlog = z.infer<typeof v2BacklogSchema>;
 export const v2ArrangementSchema = z.object({ taskId: id, periodId: id, plannedDays: z.number().nullable(), position: z.number().int(), version, workNote: v2WorkNoteSchema.optional(), carriedFromPeriodId: id.nullable().optional(), unplanned: z.boolean().nullable().optional() });
@@ -28,6 +28,8 @@ export const v2OrderSchema = z.object({ ids: z.array(id), version, manual: z.boo
 export const v2WorkspaceSchema = z.object({
   /** 当前账号可查看的团队，按创建时间正序；普通账号仅含所属团队。 */
   teams: z.array(teamSchema).optional(),
+  /** 仅返回本人当前可见且负责的任务的非空私人清单进度。 */
+  subtaskProgress: z.array(z.object({ taskId: id, total: z.number().int().positive(), completed: z.number().int().nonnegative() })).optional(),
   personalPreferences: v2PersonalPreferencesSchema,
   periodWindow: v2PeriodWindowSchema.default({ before: v2PeriodWindowLimits.before, after: v2PeriodWindowLimits.after, version: 0 }),
   team: teamSchema.nullable(), teamMessages: v2TeamMessagesSchema, teamVersion: version, teamLeader: z.boolean(), today: v2DateSchema, naturalWeekStart: v2DateSchema,
@@ -129,8 +131,8 @@ export const v2PeriodPairSchema = z.object({ summaryPeriodId: id, planPeriodId: 
 export const v2ProjectMembersSchema = z.array(z.object({ accountId: id, roles: z.array(projectRoleSchema).min(1).max(3).refine((roles) => new Set(roles).size === roles.length, '角色不可重复') }).strict()).min(1).max(500).refine((members) => new Set(members.map((member) => member.accountId)).size === members.length, '成员不可重复');
 export const v2TeamCommandSchema = z.discriminatedUnion('action', [
   z.object({ ...operation, ...projectLifecycle, confirmation }).strict(),
-  z.object({ ...operation, action: z.literal('create_project'), name, members: v2ProjectMembersSchema }).strict(),
-  z.object({ ...operation, action: z.literal('update_project'), projectId: id, version, name, members: v2ProjectMembersSchema }).strict(),
+  z.object({ ...operation, action: z.literal('create_project'), name, icon: projectIconSchema.optional(), members: v2ProjectMembersSchema }).strict(),
+  z.object({ ...operation, action: z.literal('update_project'), projectId: id, version, name, icon: projectIconSchema.optional(), members: v2ProjectMembersSchema }).strict(),
   z.object({ ...operation, action: z.literal('set_messages'), version, messages: v2TeamMessagesSchema }).strict(),
 ]);
 export type V2TeamCommand = z.infer<typeof v2TeamCommandSchema>;

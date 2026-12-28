@@ -1,3 +1,5 @@
+import { DeskHeading } from '../layout/desk-heading';
+import { Icon } from '../layout/icon';
 import { useWeeklyNavigation, useProjectScroll } from './project-navigation';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -45,12 +47,29 @@ export function WeeklyPageV2() {
     }
     if (adjacent) setPair(side === 'summary' ? { summary: id, plan: adjacent } : { summary: adjacent, plan: id });
   }
-  return <><header ref={heading} className="w-heading"><div><h1>周报与周计划</h1><p className="w-subtitle">按项目回顾工作，协调每个人的安排。</p></div><div className="w-row"><TeamFilter /><button className="w-button" onClick={() => modal.open(<PeriodEditor />)}>日期区间</button><button className="w-button primary" disabled={!query.data} onClick={() => modal.open(<WeeklyReport summaryId={pair.summary} planId={pair.plan} />)}>文字版{query.data?.text.stale ? ' · 待同步' : ''}</button><button className="w-button" onClick={() => openMilestones()}>里程碑</button></div></header>
+  return <><header ref={heading}><DeskHeading kind="weekly" title="周报与周计划">{data.team?.name} · 按项目回顾进展，安排下一周的工作</DeskHeading></header>
     <div className="w-toolbar"><div className="w-row"><div className="w-segment" role="group" aria-label="查看视角"><button aria-pressed={view === 'project'} onClick={() => { setView('project'); setSorting(false); }}>按项目</button><button aria-pressed={view === 'people'} onClick={() => { setView('people'); setSorting(false); }}>按人员</button></div>
-      {data.team && <button className={`w-button ${sorting ? 'primary' : ''}`} aria-pressed={sorting} onClick={() => setSorting(!sorting)}>{sorting ? '完成排序' : view === 'project' ? '项目排序' : '人员排序'}</button>}
+      {data.team && <button className={`w-button ${sorting ? 'primary' : ''}`} aria-pressed={sorting} onClick={() => setSorting(!sorting)}><Icon name={sorting ? 'tick' : 'sort'} />{sorting ? '完成排序' : view === 'project' ? '项目排序' : '人员排序'}</button>}
       {sorting && order && <OrderMenu label={view === 'project' ? '项目排序选项' : '人员排序选项'} scope={`本人周报与周计划所有周期的全部${view === 'project' ? '项目' : '人员'}`} disabled={action.busy || !order.manual} onReset={resetOrder} />}
-    </div><label className="w-filter"><select aria-label="筛选项目" disabled={sorting} value={selected} onChange={(event) => setFilter(event.target.value)}><option value="all">全部项目</option>{options.map((row) => <option key={row.id} value={row.id}>{row.name}{row.archivedOn ? ' · 已归档' : ''}</option>)}</select></label></div>
-    <Feedback error={action.error} /><div className="w-periods"><label className="w-field">工作总结 · 总结区间<PeriodSelect options={periodOptions} label="总结区间" value={pair.summary} disabled={action.busy} onChange={(id) => { void action.act(() => select('summary', id)); }} /></label><label className="w-field">工作安排 · 计划区间<PeriodSelect options={periodOptions} label="计划区间" value={pair.plan} disabled={action.busy} onChange={(id) => { void action.act(() => select('plan', id)); }} /></label></div>
+    </div><label className="w-filter"><select aria-label="筛选项目" disabled={sorting} value={selected} onChange={(event) => setFilter(event.target.value)}><option value="all">全部项目</option>{options.map((row) => <option key={row.id} value={row.id}>{row.name}{row.archivedOn ? ' · 已归档' : ''}</option>)}</select></label>
+      <div className="w-row weekly-actions">
+        <TeamFilter /><button className="w-button" onClick={() => modal.open(<PeriodEditor />)}><Icon name="date" />日期区间</button>
+        <button className="w-button primary" disabled={!query.data} onClick={() => modal.open(<WeeklyReport summaryId={pair.summary} planId={pair.plan} />)}><Icon name="doc" />文字版{query.data?.text.stale ? ' · 待同步' : ''}</button>
+        <button className="w-button" onClick={() => openMilestones()}><Icon name="flag" />里程碑</button>
+      </div>
+    </div>
+    <Feedback error={action.error} />
+    <div className="w-periods">
+      {(['summary', 'plan'] satisfies Array<'summary' | 'plan'>).map((side) =>
+        <label key={side} className="w-field">
+          <span className="period-name"><Icon name={side === 'summary' ? 'sub' : 'date'} />{side === 'summary' ? '工作总结' : '工作安排'}</span>
+          <span className="period-choice">
+            <PeriodSelect options={periodOptions} label={side === 'summary' ? '总结区间' : '计划区间'} value={pair[side]} disabled={action.busy}
+              onChange={(id) => { void action.act(() => select(side, id)); }} />
+            <Icon name="down" size={15} />
+          </span>
+        </label>)}
+    </div>
     {query.error && <Feedback error={query.error.message} />}{query.isPending && pair.plan && <p role="status">正在读取执行事实和任务安排…</p>}{!data.team && <div className="w-empty">加入团队后可查看周报与周计划。</div>}
     {query.data && <WeeklyGroups key={`${pair.summary}:${pair.plan}`} state={query.data} filter={sorting ? 'all' : selected} view={view} sorting={sorting}
       initialExpanded={pair === initial?.pair ? initial.expanded : undefined}

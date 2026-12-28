@@ -1,3 +1,4 @@
+import { DeskHeading } from '../layout/desk-heading';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -35,7 +36,7 @@ export function OrganizationPage({ accounts = false }: { accounts?: boolean }) {
   const filteredTeams = data?.teams.filter((team) => matches(team.name, displayName(team.leaderId))) ?? [];
   const editorTitle = editor?.action === 'set_disabled' ? editor.data.accounts.find((entry) => entry.id === editor.targetId)?.disabled ? '启用账号' : '停用账号' : editor ? actionLabels[editor.action] : '';
   return <main className="org-layout organization-page">
-    <header className="org-header"><div><h1>{accounts ? '账号管理' : '团队管理'}</h1><p className="subtitle">{accounts ? '管理登录账号、角色、账号状态和密码。' : '维护团队信息，指定团队管理员。'}</p></div></header>
+    <header><DeskHeading kind={accounts ? 'account' : 'team'} title={accounts ? '账号管理' : '团队管理'}>{accounts ? '管理登录账号、角色、账号状态和密码' : '维护团队信息，指定团队管理员'}</DeskHeading></header>
     {(identity.isPending || snapshot.isPending) && <p role="status">正在加载…</p>}
     {(identity.error || snapshot.error) && <p role="alert" className="form-error">{identity.error?.message || snapshot.error?.message}<button onClick={() => { void identity.refetch(); void snapshot.refetch(); }}>重试</button></p>}
     {data && !snapshot.isError && <>

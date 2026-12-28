@@ -12,6 +12,19 @@ export type SubtaskSnapshot = z.infer<typeof subtaskSnapshotSchema>;
 export class PersonalWorkRepository {
   constructor(private readonly manager: EntityManager) {}
 
+  /** 批量读取本人仍负责的任务，仅汇总进度，工作区不携带子任务正文。 */
+  async progress(ownerId: string, taskIds: string[]) {
+    if (!taskIds.length) return [];
+    const rows: unknown = await this.manager.query(
+      'SELECT task_id AS taskId, items_json AS items FROM v2_personal_subtasks WHERE owner_id=? AND task_id IN (?)',
+      [ownerId, taskIds],
+    );
+    return z.array(z.object({ taskId: z.string().uuid(), items: z.unknown() })).parse(rows).flatMap(({ taskId, items }) => {
+      const list = z.array(v2SubtaskSchema).parse(decodeJson(items));
+      return list.length ? [{ taskId, total: list.length, completed: list.filter((item) => item.completed).length }] : [];
+    });
+  }
+
   /** 未保存偏好的账号默认按天、里程碑换行，并跟随共享项目顺序。 */
   async preferences(ownerId: string): Promise<V2PersonalPreferences> {
     const rows = z.array(z.object({ completedMode: z.string(), milestoneMode: z.string(), projectOrder: z.unknown(), version: z.number() })).parse(await this.manager.query('SELECT completed_mode AS completedMode,milestone_mode AS milestoneMode,project_order_json AS projectOrder,version FROM v2_personal_preferences WHERE owner_id=?', [ownerId]));

@@ -42,7 +42,7 @@ try {
 
   // 新入口位于个人下面；选择他人后不沿用本人的分类或完成状态。
   await page.goto(base + '/personal');
-  await page.getByRole('button', { name: '＋ 新建任务', exact: true }).click();
+  await page.getByRole('button', { name: '新建任务', exact: true }).click();
   const source = page.getByLabel('任务来源', { exact: true });
   await source.waitFor();
   assert.deepEqual((await source.locator('option').allTextContents()).slice(0, 2), ['个人 · 仅自己可见', '他人 · 项目任务']);
@@ -67,7 +67,7 @@ try {
   w.teamLeader = false;
   w.projects.forEach(project => { project.canManage = false; project.canConfirmMilestone = false; project.members[0].roles = ['developer']; });
   await page.reload();
-  await page.getByRole('button', { name: '＋ 新建任务', exact: true }).click();
+  await page.getByRole('button', { name: '新建任务', exact: true }).click();
   assert.equal(await source.locator('option[value="others"]').count(), 0);
   await page.getByRole('button', { name: '关闭', exact: true }).first().click();
   assert.equal(await page.getByRole('navigation', { name: '主导航' }).getByText('团队管理', { exact: true }).count(), 0);

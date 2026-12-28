@@ -110,7 +110,7 @@ try {
   await page.locator('dialog').waitFor({ state: 'hidden' });
   assert.equal(commands.at(-1).completion.startedAt, null);
   await page.goto(`http://127.0.0.1:${address.port}/personal`);
-  await page.getByRole('button', { name: '＋ 新建任务', exact: true }).click();
+  await page.getByRole('button', { name: '新建任务', exact: true }).click();
   await active.getByRole('heading', { name: '新建任务', exact: true }).waitFor();
   await active.getByLabel(/^任务来源/u).selectOption(w.projects[0].id);
   await active.getByLabel('任务名称', { exact: true }).fill('智能体相关代码合并审计分支并测试');

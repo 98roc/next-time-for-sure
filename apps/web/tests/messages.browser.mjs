@@ -68,7 +68,7 @@ try {
       const button = page.getByRole('button', { name: '消息', exact: true });
       await button.waitFor();
       const style = await button.evaluate(el => { const s = getComputedStyle(el); return { width: s.width, border: s.borderWidth, text: el.textContent.trim(), background: s.backgroundColor }; });
-      assert.equal(style.width, '30px'); assert.equal(style.border, '0px'); assert.equal(style.text, ''); assert.equal(style.background, 'rgba(0, 0, 0, 0)');
+      assert.equal(style.width, '40px'); assert.equal(style.border, '0px'); assert.equal(style.text, ''); assert.equal(style.background, 'rgba(0, 0, 0, 0)');
       await button.click(); await page.getByText('暂无消息', { exact: true }).waitFor();
       assert.equal(await page.locator('dialog button').count(), 1);
       const bounds = await page.locator('dialog').boundingBox();

@@ -34,6 +34,11 @@ export async function login(loginName: string, password: string): Promise<Identi
   return identitySchema.parse(await accountRequest('auth/login', { loginName, password }));
 }
 
+/** 仅保存内置头像编号，并以服务端返回的身份同步本机缓存。 */
+export async function changeAvatar({ avatar, version, csrf }: { avatar: number | null; version: number; csrf: string }) {
+  return identitySchema.parse(await accountRequest('auth/avatar', { avatar, version }, csrf));
+}
+
 /** 改密成功后服务端撤销旧会话，页面返回登录入口。 */
 export async function changePassword(currentPassword: string, newPassword: string, csrf: string): Promise<void> { await accountRequest('auth/password', { currentPassword, newPassword }, csrf); }
 

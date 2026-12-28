@@ -1,3 +1,4 @@
+import { PatternPicker } from '../layout/portraits';
 import { useId, useState } from 'react';
 import { projectRoleSchema, v2TeamCommandSchema, type V2Workspace } from '@ntfs/contracts';
 import { createOperationId } from '../identity/operation-id';
@@ -60,10 +61,11 @@ function ProjectLifecycle({ project, disabled }: { project: Project; disabled: b
 /** 保存整份成员集合，搜索不会丢掉隐藏行，多种负责人角色允许多人兼任。 */
 export function ProjectForm({ project }: { project?: Project }) {
   const { data, run } = useWorkspace(), modal = useModal(), action = useAction(), formId = useId();
+  const [icon, setIcon] = useState(project?.icon ?? null);
   const [name, setName] = useState(project?.name ?? ''), [members, setMembers] = useState<Project['members']>(project?.members ?? []), [search, setSearch] = useState('');
   const [blockers, setBlockers] = useState<Blockers>([]);
   const visible = data.accounts.filter((row) => row.teamId === data.team?.id && `${row.displayName} ${row.loginName}`.includes(search));
-  const dirty = name !== (project?.name ?? '') || JSON.stringify(members) !== JSON.stringify(project?.members ?? []);
+  const dirty = icon !== (project?.icon ?? null) || name !== (project?.name ?? '') || JSON.stringify(members) !== JSON.stringify(project?.members ?? []);
   const selectable = visible.filter((row) => !row.disabled);
   const selected = (id: string) => members.find((row) => row.accountId === id);
 
@@ -91,8 +93,8 @@ export function ProjectForm({ project }: { project?: Project }) {
   async function save() {
     const operationId = createOperationId();
     const parsed = v2TeamCommandSchema.safeParse(project
-      ? { action: 'update_project', operationId, projectId: project.id, version: project.version, name, members }
-      : { action: 'create_project', operationId, name, members });
+      ? { action: 'update_project', operationId, projectId: project.id, version: project.version, name, icon, members }
+      : { action: 'create_project', operationId, name, icon, members });
     if (!parsed.success) throw new Error('请填写项目名称并选择成员；每名成员至少具有一种角色。');
 
     if (project) {
@@ -114,6 +116,12 @@ export function ProjectForm({ project }: { project?: Project }) {
         <Field label="项目名称">
           <input required maxLength={100} value={name} onChange={(event) => setName(event.target.value)} />
         </Field>
+        <div className="v2-field">
+          <div className="picker-icon-heading">项目图标
+            <button type="button" aria-pressed={icon === null} onClick={() => setIcon(null)}>{icon === null ? '✓ 自动分配' : '恢复自动分配'}</button>
+          </div>
+          <PatternPicker kind="icon" value={icon} onChange={setIcon} />
+        </div>
         <div className="nt-row nt-between v2-member-heading">
           <strong>项目成员 · {members.length} 人</strong>
           <input type="search" aria-label="搜索成员" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="搜索账号或姓名" />

@@ -20,7 +20,7 @@ async function cleanup(directory) {
 }
 await withFixture(async (fixture) => {
   const initial = await (await fixture.call('v2/workspace', fixture.leader)).json();
-  const response = await fixture.call('v2/tasks', fixture.leader, { action: 'create_project', operationId: randomUUID(), task: { projectId: fixture.projectId, executorId: fixture.developer.id, periodId: initial.periods[0].id, title: 'Electron 隔离验收', priority: 3, milestoneId: null, plannedDays: null } });
+  const response = await fixture.call('v2/tasks', fixture.leader, { action: 'create_project', operationId: randomUUID(), task: { projectId: fixture.projectId, executorId: fixture.developer.id, periodId: initial.periods.find(row => row.startOn <= initial.today && row.endOn >= initial.today).id, title: 'Electron 隔离验收', priority: 3, milestoneId: null, plannedDays: 1 } });
   assert.equal(response.status, 200);
   const server = await createServer({ root: join(root, 'apps/web'), configFile: join(root, 'apps/web/vite.config.ts'), server: { host: '127.0.0.1', port: 0, strictPort: false, proxy: { '/api': { target: fixture.base, changeOrigin: false } } }, logLevel: 'error' });
   const directory = await mkdtemp(join(root, '.cache', 'electron-rehearsal-'));

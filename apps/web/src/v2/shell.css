@@ -1,47 +1,40 @@
-/* 外层尺寸和滚动只由共用框架管理，业务内容不再撑高侧栏。 */
-.v2-frame {
-  display: grid;
-  grid-template-columns: 196px minmax(0, 1fr);
-  height: 100dvh;
-  overflow: hidden;
-  background: var(--v2-bg);
-  color: var(--v2-text);
+/* 导航占一条固定窄栏，标签临时覆盖正文，展开时不重排看板。 */
+.v2-frame { height:100dvh; display:grid; grid-template-columns:64px minmax(0,1fr); overflow:hidden; background:var(--canvas); color:var(--text); }
+.v2-body { display:flex; flex-direction:column; min-width:0; min-height:0; }
+.v2-main { flex:1; min-height:0; min-width:0; overflow:auto; --desk-inset:clamp(20px,1.9vw,40px); padding:0 var(--desk-inset) 32px; }
+.v2-sidebar { position:relative; z-index:90; display:flex; flex-direction:column; min-height:0; padding:0 10px 18px; width:64px; background:var(--surface); border-right:1px solid var(--line); }
+.v2-sidebar.expanded { width:192px; box-shadow:6px 0 22px #1118270a; }
+.v2-brand { display:flex; align-items:center; justify-content:center; gap:8px; height:72px; border-bottom:1px solid var(--line); flex:none; font-size:19px; font-weight:700; }
+.v2-sidebar.expanded .v2-brand { justify-content:flex-start; padding-left:5px; }
+.v2-brand img,.app-brand img { filter:drop-shadow(0 0 1px #fff); }
+.v2-sidebar nav { display:flex; flex-direction:column; gap:8px; overflow-y:auto; min-height:0; margin:24px 0 12px; }
+.v2-sidebar .v2-nav-item,.v2-account { display:flex; align-items:center; justify-content:center; min-height:43px; border-radius:10px; gap:12px; color:var(--muted); }
+.v2-sidebar.expanded :is(.v2-nav-item,.v2-account) { justify-content:flex-start; padding-inline:12px; }
+.v2-sidebar:not(.expanded) :is(.v2-nav-label,.v2-account-info,.v2-brand-text) { display:none; }
+.v2-sidebar .v2-nav-item.is-current { color:var(--blue); background:var(--ice); font-weight:600; }
+.v2-sidebar a:hover { background:var(--selected); }
+.v2-sidebar :focus-visible { outline:2px solid var(--blue); outline-offset:-2px; }
+:is(#nt-project,#ntfs-my-work,#ntfs-weekly-demo) .v2-sidebar nav svg { height:20px; width:20px; flex:none; }
+.v2-account { flex:none; padding-top:14px; border-top:1px solid var(--line); border-radius:0; font-size:13px; }
+.v2-account-info { min-width:0; }
+.v2-account-info > span { display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; color:var(--text); }
+.v2-account-info small { display:block; font-size:11px; }
+.v2-topbar-actions { margin-top:auto; display:flex; flex-direction:column; align-items:center; gap:6px; padding-bottom:14px; }
+:is(#nt-project,#ntfs-my-work,#ntfs-weekly-demo).v2-scope .v2-sidebar button.v2-topbar-button {
+  display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; min-height:40px;
+  padding:0; border:0; border-radius:9px; background:transparent; color:var(--muted); box-shadow:none;
 }
-
-.v2-sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-  min-height: 0;
-  padding: 28px 12px 20px;
-  border-right: 1px solid var(--v2-line);
-}
-
-.v2-brand { display: flex; align-items: center; gap: 10px; padding: 0 6px; font-size: 17px; flex-shrink: 0; }
-:is(#ntfs-my-work, #ntfs-weekly-demo, #nt-project) .v2-brand small { display: block; margin-top: 3px; color: var(--v2-muted); font-size: 11px; }
-.v2-sidebar nav { display: grid; align-content: start; gap: 6px; min-height: 0; overflow-y: auto; }
-.v2-sidebar .v2-nav-item { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 10px; border-radius: 7px; color: var(--v2-muted); font-size: 13px; }
-:is(#ntfs-my-work, #ntfs-weekly-demo, #nt-project) .v2-nav-item svg { width: 18px; height: 18px; flex-shrink: 0; }
-.v2-sidebar .v2-nav-item.is-current { color: var(--v2-accent); background: var(--v2-selected); font-weight: 600; }
-.v2-sidebar a:hover { background: var(--v2-selected); }
-.v2-nav-item[aria-disabled=true] { cursor: help; }
-.v2-sidebar :focus-visible { outline: 2px solid var(--v2-accent); outline-offset: -2px; }
-
-.v2-account { display: flex; align-items: center; gap: 10px; flex-shrink: 0; margin-top: auto; padding: 16px 6px 4px; border-top: 1px solid var(--v2-line); font-size: 13px; }
-.v2-account-info { min-width: 0; }
-.v2-account-info > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:is(#ntfs-my-work, #ntfs-weekly-demo, #nt-project) .v2-account small { display: block; color: var(--v2-muted); font-size: 11px; }
-.v2-body { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-/* 主题与消息使用同一组图标按钮，避免继承各页面的业务按钮样式。 */
-.v2-topbar-actions { margin-left:auto; display:flex; align-items:center; gap:6px; flex-shrink:0; }
-:is(#nt-project,#ntfs-my-work,#ntfs-weekly-demo).v2-scope .v2-topbar button.v2-topbar-button {
-  display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; min-height:30px;
-  padding:0; border:0; border-radius:6px; background:transparent; color:var(--v2-muted); box-shadow:none;
-}
-:is(#nt-project,#ntfs-my-work,#ntfs-weekly-demo).v2-scope .v2-topbar button.v2-topbar-button:is(:hover,[aria-expanded=true]) { background:var(--v2-canvas); color:var(--v2-text); }
+:is(#nt-project,#ntfs-my-work,#ntfs-weekly-demo).v2-scope .v2-sidebar button.v2-topbar-button:is(:hover,[aria-expanded=true]) { background:var(--canvas); color:var(--text); }
 .v2-theme { position:relative; display:flex; }
+@media (min-width:961px) {
+  .v2-sidebar.expanded .v2-topbar-actions { align-items:stretch; }
+  :is(#nt-project,#ntfs-my-work,#ntfs-weekly-demo).v2-scope .v2-sidebar.expanded button.v2-topbar-button {
+    width:100%; justify-content:flex-start; padding-inline:13px; gap:13px; font-size:14px;
+  }
+  .v2-sidebar.expanded .v2-topbar-button::after { content:attr(aria-label); }
+}
 .v2-theme-options {
-  position:absolute; z-index:60; right:0; top:calc(100% + 6px); width:148px; padding:5px;
+  position:absolute; z-index:60; left:calc(100% + 8px); bottom:0; width:148px; padding:5px;
   background:var(--v2-bg); border:1px solid var(--v2-line); border-radius:9px; box-shadow:0 6px 20px #0002;
 }
 :is(#nt-project,#ntfs-my-work,#ntfs-weekly-demo).v2-scope .v2-theme-options button {
@@ -53,19 +46,11 @@
 #ntfs-my-work .v2-topbar-actions svg { width:18px; height:18px; }
 :is(#nt-project,#ntfs-my-work,#ntfs-weekly-demo) .v2-theme-options .v2-theme-check { width:14px; height:14px; margin-left:auto; }
 
-.v2-topbar { display: flex; align-items: center; gap: 12px; flex-shrink: 0; height: 48px; padding: 0 24px; border-bottom: 1px solid var(--v2-line); color: var(--v2-muted); font-size: 12px; }
-:is(#ntfs-my-work, #ntfs-weekly-demo, #nt-project) .v2-sidebar-toggle { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 30px; height: 30px; min-height: 30px; padding: 5px; border: 0; border-radius: 5px; background: transparent; color: var(--v2-muted); cursor: pointer; }
-:is(#ntfs-my-work, #ntfs-weekly-demo, #nt-project) .v2-sidebar-toggle:hover { background: var(--v2-selected); color: var(--v2-accent); }
-:is(#ntfs-my-work, #ntfs-weekly-demo, #nt-project) .v2-sidebar-toggle:focus-visible { outline: 2px solid var(--v2-accent); outline-offset: 2px; }
-:is(#ntfs-my-work, #ntfs-weekly-demo, #nt-project) .v2-sidebar-toggle svg { width: 20px; height: 20px; }
-
-/* 收起只隐藏文字，图标入口及账号保留；宽度变化给正文腾出空间。 */
-.v2-frame.is-sidebar-collapsed { grid-template-columns: 64px minmax(0, 1fr); }
-.is-sidebar-collapsed .v2-sidebar { padding-inline: 8px; }
-.is-sidebar-collapsed :is(.v2-brand-text, .v2-nav-label, .v2-account-info) { display: none; }
-.is-sidebar-collapsed :is(.v2-brand, .v2-nav-item, .v2-account) { justify-content: center; }
-.v2-main { flex: 1; min-height: 0; min-width: 0; padding: 24px; overflow: auto; scrollbar-gutter: stable; }
-
+:is(#nt-project,#ntfs-my-work,#ntfs-weekly-demo).v2-scope button.v2-sidebar-toggle {
+  position:absolute; top:60px; right:-11px; display:grid; place-items:center; min-height:23px; width:23px; height:23px; border:1px solid var(--edge);
+  background:var(--surface); border-radius:8px; box-shadow:var(--paper-shadow); color:var(--muted); padding:0;
+}
+:is(#nt-project,#ntfs-my-work,#ntfs-weekly-demo).v2-scope button.rail-mask { position:fixed; inset:0; z-index:89; background:#1619240b; border:0; border-radius:0; }
 /* 团队选择与页面筛选同排；管理目录沿用统一工作区留白。 */
 .v2-scope .v2-team-filter { display: inline-flex; align-items: center; flex-shrink: 0; gap: 8px; white-space: nowrap; color: var(--v2-muted); font-size: 12px; }
 .v2-scope .v2-team-filter select { min-width: 130px; max-width: 260px; }
@@ -82,24 +67,25 @@
 #ntfs-my-work .v2-page { display: flex; flex-direction: column; min-height: 100%; }
 #ntfs-my-work .mw-board { flex: 1; }
 
-@media (max-width: 850px) {
-  .v2-frame { grid-template-columns: 176px minmax(0, 1fr); }
-  .v2-sidebar { padding-inline: 8px; }
-  .v2-main { padding: 18px; }
-  .v2-topbar { padding-inline: 18px; }
+@media(max-width:960px) {
+  .v2-frame { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); }
+  .v2-sidebar,.v2-sidebar.expanded { display:flex; flex-direction:row; width:auto; padding:8px 14px; align-items:center; gap:14px; border-bottom:1px solid var(--line); }
+  .v2-brand,.v2-sidebar.expanded .v2-brand { padding:0; border:0; height:auto; }
+  .v2-sidebar nav { flex-direction:row; margin:0; gap:2px; flex:1; }
+  .v2-sidebar :is(.v2-nav-item,.v2-account),.v2-sidebar.expanded :is(.v2-nav-item,.v2-account) { justify-content:center; padding:0 8px; min-width:38px; min-height:36px; border:0; }
+  .v2-sidebar .v2-nav-item { font-size:13px; white-space:nowrap; }
+  .v2-sidebar:not(.expanded) .v2-nav-label { display:inline; }
+  .v2-sidebar :is(.v2-account-info,.v2-brand-text),.v2-sidebar nav a svg { display:none; }
+  .v2-topbar-actions { flex-direction:row; padding:0; margin:0; gap:0; }
+  .v2-theme-options { top:100%; bottom:auto; left:auto; right:0; }
+  .v2-frame .v2-sidebar .v2-sidebar-toggle,.v2-frame .rail-mask { display:none!important; }
+  .v2-main { --desk-inset:16px; }
 }
-
-/* 窄屏改为顶部导航，账号仍可见；长内容只在下方工作区滚动。 */
-@media (max-width: 650px) {
-  .v2-frame, .v2-frame.is-sidebar-collapsed { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  .v2-sidebar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 12px; border-right: 0; border-bottom: 1px solid var(--v2-line); }
-  .v2-brand { font-size: 15px; padding: 0; }
-  :is(#ntfs-my-work, #ntfs-weekly-demo, #nt-project) .v2-brand small { display: none; }
-  .v2-account { justify-self: end; max-width: 100%; margin: 0; padding: 0; border: 0; }
-  .v2-sidebar nav { grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; overflow: visible; }
-  .v2-sidebar .v2-nav-item { justify-content: center; padding: 6px 2px; font-size: 12px; text-align: center; }
-  .v2-nav-item svg { display: none; }
-  .is-sidebar-collapsed .v2-nav-item svg { display: block; }
-  .v2-main { padding: 16px; }
-  .v2-topbar { height: 40px; padding-inline: 16px; }
+@media(max-width:700px) {
+  .v2-sidebar,.v2-sidebar.expanded { flex-wrap:wrap; gap:3px; padding:5px 12px; }
+  .v2-sidebar nav { flex:1 0 100%; order:1; justify-content:space-between; }
+  .v2-sidebar .v2-nav-item { flex:auto; padding:0 3px; font-size:12px; }
+  .v2-sidebar:not(.expanded) .v2-brand-text { display:block; font-size:16px; }
+  .v2-topbar-actions { margin-left:auto; }
+  .v2-main { --desk-inset:12px; }
 }

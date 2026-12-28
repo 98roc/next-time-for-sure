@@ -70,7 +70,7 @@ try {
   const filter = page.getByRole('combobox', { name: '查看团队', exact: true });
   await filter.waitFor(); assert.equal(await filter.inputValue(), teams[0].id);
   assert.deepEqual(await filter.locator('option').allTextContents(), teams.map((team) => team.name));
-  assert.equal(await page.locator('.v2-topbar select').count(), 0);
+  assert.equal(await page.locator('.v2-sidebar select').count(), 0);
   await filter.selectOption(teams[1].id);
   await page.getByRole('link', { name: /晚团队项目/ }).waitFor();
   assert.equal(await page.getByRole('link', { name: /早团队项目/ }).count(), 0);
@@ -108,7 +108,7 @@ try {
   assert.equal(await page.getByText('跨团队查看', { exact: true }).count(), 0);
   await page.screenshot({ path: evidence + '/weekly.png', fullPage: true });
   await page.getByRole('link', { name: '我的工作', exact: true }).click();
-  await page.getByRole('button', { name: '＋ 新建任务', exact: true }).click();
+  await page.getByRole('button', { name: '新建任务', exact: true }).click();
   const source = page.getByRole('combobox', { name: '任务来源', exact: true });
   assert.equal(await source.locator(`option[value="${second.workspace.projects[0].id}"]`).isEnabled(), true);
   await source.selectOption(second.workspace.projects[0].id);
@@ -130,9 +130,10 @@ try {
   await page.getByRole('button', { name: '新增成员', exact: true }).waitFor();
   assert.equal(new URL(page.url()).pathname, `/organization/${teams[0].id}`);
   assert.equal(await page.getByRole('button', { name: '成员', exact: true }).getAttribute('aria-pressed'), 'true');
-  assert.equal(await page.locator('.v2-topbar').innerText(), '系统管理 / 团队管理');
+  assert.equal(await page.getByRole('link', { name: '团队管理', exact: true }).getAttribute('aria-current'), 'page');
+  assert.equal(await page.getByRole('heading', { name: '团队管理', exact: true }).count(), 1);
   await page.reload(); await page.getByRole('button', { name: '新增成员', exact: true }).waitFor();
-  assert.equal(await page.locator('.nt-row.nt-between .nt-muted').innerText(), teams[0].name);
+  assert.equal(await page.locator('.desk-subtitle .team-name').innerText(), teams[0].name);
   assert.equal(await page.evaluate((id) => localStorage.getItem(`ntfs.selected-team.${id}`), identity.id), teams[1].id);
   await page.getByRole('button', { name: '项目', exact: true }).click();
   const projectRow = page.getByRole('row').filter({ hasText: '早团队项目' });

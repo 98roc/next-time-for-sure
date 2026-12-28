@@ -63,6 +63,8 @@ export async function verifyPersonalWork(h: Harness): Promise<void> {
   await call('subtasks', developer, { ...command, ownerId: leader.id }, 400);
   await call('subtasks', developer, { ...command, items: [a, a] }, 400);
   await call('subtasks', developer, command); await call('subtasks', developer, command);
+  assert.deepEqual((await state(developer)).subtaskProgress?.find((row) => row.taskId === taskId), { taskId, completed: 2, total: 3 });
+  assert.equal((await state(lead)).subtaskProgress?.some((row) => row.taskId === taskId), false);
   assert.equal((await read()).version, 1); assert.equal((await current()).status, 'not_started');
   await call('subtasks', developer, { ...command, operationId: randomUUID() }, 409);
   const firstTime = (await read()).items[0]?.completedAt; assert.ok(firstTime);

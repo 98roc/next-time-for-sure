@@ -1,3 +1,4 @@
+import { DeskHeading } from '../layout/desk-heading';
 import { createContext, useContext, useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -44,7 +45,7 @@ export function MilestonePageSwitch({ children }: { children: ReactNode }) {
     <ModalProvider key={sourceKey} suspended={overview}>{children}</ModalProvider>
   </div>{overview && <ModalProvider><section className="v2-ms-page" aria-label="里程碑总览">
     <button type="button" className="nt-link v2-ms-return" onClick={back}>← 返回{label}</button>
-    <header className="v2-ms-page-heading"><h2>里程碑总览</h2><div className="v2-ms-page-actions"><time dateTime={data.today}><MilestoneIcon name="calendar-date" />今天 {data.today.replaceAll('-', ' / ')}</time><MilestoneModeControl /></div></header>
+    <DeskHeading kind="milestones" title="里程碑总览">{data.team?.name}</DeskHeading><header className="v2-ms-page-heading"><div className="v2-ms-page-actions"><time dateTime={data.today}><MilestoneIcon name="calendar-date" />今天 {data.today.replaceAll('-', ' / ')}</time><MilestoneModeControl /></div></header>
     <MilestoneOverview />
   </section></ModalProvider>}</Navigation.Provider>;
 }

@@ -1,3 +1,6 @@
+import { DeskHeading } from '../layout/desk-heading';
+import { Avatar, ProjectMark } from '../layout/portraits';
+import { Icon } from '../layout/icon';
 import { useProjectSort } from './project-sort';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -45,7 +48,7 @@ export function ProjectsPageV2() {
     </button>
     <header ref={heading} className="v2-page-heading nt-row nt-between">
       <div className="v2-project-identity">
-        <h2>{project.name}{project.archivedOn && <small className="nt-muted"> · 已归档</small>}</h2>
+        <h2><ProjectMark project={project} /> {project.name}{project.archivedOn && <small className="nt-muted"> · 已归档</small>}</h2>
         <p className="nt-muted">研发负责人 {roles('project_lead')} · 项目经理 {roles('project_manager')} · {project.members.length} 位成员</p>
       </div>
       <ProjectSettingsButton project={project} />
@@ -83,20 +86,18 @@ function ProjectSummary() {
   });
 
   return <>
-    <header ref={heading} className="nt-row nt-between">
-      <div><h2>项目</h2><p className="nt-muted">{data.team?.name ?? '未加入团队'} · {archived ? history.length : active.length} 个项目</p></div>
-      <div className="nt-row"><TeamFilter />{!archived && <button onClick={() => openMilestones()}>里程碑总览</button>}</div>
-    </header>
+    <header ref={heading}><DeskHeading kind="projects" title="项目汇总">{data.team?.name ?? '未加入团队'} · {archived ? history.length : active.length} 个{archived ? '已归档' : '进行中'}项目</DeskHeading></header>
     <div className="nt-tools">
       <div className="w-segment" role="group" aria-label="项目状态">
         <button aria-pressed={!archived} onClick={() => setParams({})}>进行中</button>
         <button aria-pressed={archived} onClick={() => { setSorting(false); setParams({ view: 'archived' }); }}>已归档</button>
       </div>
       {!archived && <div className="nt-row v2-project-tools">
-        {data.team && <button aria-pressed={sorting} className={sorting ? 'nt-primary' : undefined} onClick={() => setSorting(!sorting)}>{sorting ? '完成排序' : '项目排序'}</button>}
+        {data.team && <button aria-pressed={sorting} className={sorting ? 'nt-primary' : undefined} onClick={() => setSorting(!sorting)}><Icon name={sorting ? 'tick' : 'sort'} />{sorting ? '完成排序' : '项目排序'}</button>}
         {sorting && projectSort.reset}
         <PeriodSelect options={periodOptions} label="汇总日期区间" value={periodId} onChange={setPeriod} />
       </div>}
+      <div className="nt-row desk-end"><TeamFilter />{!archived && <button className="nt-primary" onClick={() => openMilestones()}><Icon name="flag" />里程碑总览</button>}</div>
     </div>
     {archived ? <>
       {history.map((row) => <article key={row.id} className="nt-project">
@@ -142,7 +143,7 @@ function ProjectSummaryCard({ projectId, rows, entry, projectSort }: { entry: Pr
 function SummaryTable({ rows, sort }: { rows: V2SummaryRow[]; sort: ReturnType<typeof useProjectSort> }) {
   const { data } = useWorkspace(), modal = useModal();
   const ordered = sort.ids.flatMap((id) => rows.filter((row) => row.taskId === id));
-  return <div ref={sort.root}>{sort.feedback}<div {...sort.listProps}>{rows.length ? <div className="nt-scroll"><table className="nt-table"><thead><tr><th>任务</th><th>执行人</th><th>优先级</th><th>状态</th></tr></thead><tbody>{ordered.map((row) => <tr key={row.taskId} {...sort.rowProps(row.taskId)}><td>{sort.handle(row.taskId, row.title ?? '历史任务')}<button className="nt-link" onClick={() => { const task = data.tasks.find((item) => item.id === row.taskId); modal.open(task ? <TaskEditor task={task} /> : <TaskHistory taskId={row.taskId} />); }}>{row.title ?? '历史内容不可还原'}</button>{row.planning === 'unplanned' && <PlanningBadge>计划外</PlanningBadge>}{row.historyIncomplete && <small className="v2-outside">早期历史不完整</small>}</td><td>{row.executorName ?? '历史姓名不可还原'}</td><td>{row.priority ?? '—'}</td><td><StatusBadge status={row.status} /></td></tr>)}</tbody></table></div> : <div className="nt-empty">该区间暂无安排或执行记录</div>}</div></div>;
+  return <div ref={sort.root}>{sort.feedback}<div {...sort.listProps}>{rows.length ? <div className="nt-scroll"><table className="nt-table"><thead><tr><th>任务</th><th>执行人</th><th>优先级</th><th>状态</th></tr></thead><tbody>{ordered.map((row) => <tr key={row.taskId} {...sort.rowProps(row.taskId)}><td>{sort.handle(row.taskId, row.title ?? '历史任务')}<button className="nt-link" onClick={() => { const task = data.tasks.find((item) => item.id === row.taskId); modal.open(task ? <TaskEditor task={task} /> : <TaskHistory taskId={row.taskId} />); }}>{row.title ?? '历史内容不可还原'}</button>{row.planning === 'unplanned' && <PlanningBadge>计划外</PlanningBadge>}{row.historyIncomplete && <small className="v2-outside">早期历史不完整</small>}</td><td><span className="desk-person">{row.executorId && <Avatar account={data.accounts.find((account) => account.id === row.executorId) ?? { id: row.executorId }} size={25} />}{row.executorName ?? '历史姓名不可还原'}</span></td><td>{row.priority ?? '—'}</td><td><StatusBadge status={row.status} /></td></tr>)}</tbody></table></div> : <div className="nt-empty">该区间暂无安排或执行记录</div>}</div></div>;
 }
 
 /** 任务页默认全部未完成，日期筛选不默认隐藏积压和未来安排。 */
@@ -153,5 +154,5 @@ function ProjectTasks({ projectId }: { projectId: string }) {
   const rows = data.tasks.filter((task) => task.projectId === projectId && (project?.archivedOn || completed ? task.status === 'completed' : task.status !== 'completed') && (periodId === 'all' || data.arrangements.some((row) => row.taskId === task.id && row.periodId === periodId))).sort((a, b) => a.priority - b.priority);
   const sort = useProjectSort(rows.map((row) => row.id), 'tasks', projectId);
   const ordered = sort.ids.flatMap((id) => rows.filter((row) => row.id === id));
-  return <div ref={sort.root}><div className="nt-tools"><div className="nt-row">{project?.archivedOn ? <strong>已完成任务</strong> : <select aria-label="任务状态范围" value={completed ? 'done' : 'unfinished'} onChange={(event) => setCompleted(event.target.value === 'done')}><option value="unfinished">全部未完成</option><option value="done">已完成</option></select>}<PeriodSelect options={periodOptions} label="任务日期区间" value={periodId} allLabel="全部日期区间" onChange={setPeriod} /></div><div className="nt-row">{sort.reset}<AddBacklog projectId={projectId} />{project?.canCreate && <button className="nt-primary" onClick={() => modal.open(<TaskCreate projectId={projectId} {...(periodId !== 'all' ? { periodId } : {})} batch />)}>＋ 批量新增</button>}</div></div>{sort.feedback}<div className="nt-project nt-scroll" {...sort.listProps}><table className="nt-table"><thead><tr><th>任务名称</th><th>执行人</th><th>优先级</th><th>状态</th><th>日期区间 / 里程碑</th></tr></thead><tbody>{ordered.map((task) => <tr key={task.id} {...sort.rowProps(task.id)}><td>{sort.handle(task.id, task.title)}<button className="nt-link" onClick={() => modal.open(<TaskEditor task={task} />)}>{task.title}</button></td><td>{data.accounts.find((row) => row.id === task.executorId)?.displayName ?? '历史成员'}</td><td>{task.priority}</td><td><StatusBadge status={task.status} /></td><td>{data.arrangements.filter((row) => row.taskId === task.id).map((row) => { const period = data.periods.find((item) => item.id === row.periodId); return <div className="nt-date" key={row.periodId}>{period ? periodLabel(period) : '区间不存在'}</div>; })}<span className="nt-muted">{data.milestones.find((row) => row.id === task.milestoneId)?.title ?? '未关联里程碑'}</span></td></tr>)}</tbody></table>{!rows.length && <div className="nt-empty">暂无符合条件的任务</div>}</div></div>;
+  return <div ref={sort.root}><div className="nt-tools"><div className="nt-row">{project?.archivedOn ? <strong>已完成任务</strong> : <select aria-label="任务状态范围" value={completed ? 'done' : 'unfinished'} onChange={(event) => setCompleted(event.target.value === 'done')}><option value="unfinished">全部未完成</option><option value="done">已完成</option></select>}<PeriodSelect options={periodOptions} label="任务日期区间" value={periodId} allLabel="全部日期区间" onChange={setPeriod} /></div><div className="nt-row">{sort.reset}<AddBacklog projectId={projectId} />{project?.canCreate && <button className="nt-primary" onClick={() => modal.open(<TaskCreate projectId={projectId} {...(periodId !== 'all' ? { periodId } : {})} batch />)}>＋ 批量新增</button>}</div></div>{sort.feedback}<div className="nt-project nt-scroll" {...sort.listProps}><table className="nt-table"><thead><tr><th>任务名称</th><th>执行人</th><th>优先级</th><th>状态</th><th>日期区间 / 里程碑</th></tr></thead><tbody>{ordered.map((task) => <tr key={task.id} {...sort.rowProps(task.id)}><td>{sort.handle(task.id, task.title)}<button className="nt-link" onClick={() => modal.open(<TaskEditor task={task} />)}>{task.title}</button></td><td><span className="desk-person"><Avatar account={data.accounts.find((row) => row.id === task.executorId) ?? { id: task.executorId }} size={25} />{data.accounts.find((row) => row.id === task.executorId)?.displayName ?? '历史成员'}</span></td><td>{task.priority}</td><td><StatusBadge status={task.status} /></td><td>{data.arrangements.filter((row) => row.taskId === task.id).map((row) => { const period = data.periods.find((item) => item.id === row.periodId); return <div className="nt-date" key={row.periodId}>{period ? periodLabel(period) : '区间不存在'}</div>; })}<span className="nt-muted">{data.milestones.find((row) => row.id === task.milestoneId)?.title ?? '未关联里程碑'}</span></td></tr>)}</tbody></table>{!rows.length && <div className="nt-empty">暂无符合条件的任务</div>}</div></div>;
 }

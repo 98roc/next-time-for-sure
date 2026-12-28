@@ -21,10 +21,6 @@
 .v2-scope .v2-history { padding-left:20px; }
 .v2-scope .v2-history li { padding:12px 0;border-bottom:1px solid var(--v2-line); }
 .v2-scope .v2-history p,.v2-scope .v2-history small { color:var(--v2-muted);font-size:12px; }
-.v2-mark { display:inline-block;position:relative;width:28px;height:30px;flex-shrink:0; }
-.v2-mark::before { content:'';position:absolute;width:16px;height:16px;left:0;bottom:0;border:1.5px solid currentColor;border-radius:3px; }
-.v2-mark::after { content:'';position:absolute;width:20px;height:20px;right:0;top:0;background:currentColor;border:3px solid var(--surface);border-radius:5px; }
-.v2-avatar { display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--selected);color:var(--accent);flex-shrink:0; }
 .v2-scope .v2-drag-ghost { position:fixed!important;left:0!important;top:0!important;margin:0!important;z-index:1500;pointer-events:none;opacity:.94;box-shadow:0 12px 30px #0003;will-change:transform; }
 .v2-scope .v2-drag-source { display:none!important; }
 .v2-scope button.v2-sort-handle { touch-action:none;user-select:none;cursor:grab;display:inline-flex;align-items:center;justify-content:center;min-width:28px;min-height:28px;margin-right:8px;padding:3px;border:0;background:transparent;color:var(--v2-muted);vertical-align:middle; }

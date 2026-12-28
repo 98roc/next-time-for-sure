@@ -1,9 +1,12 @@
 import { z } from 'zod';
-import { loginNameSchema, passwordSchema } from './identity.js';
+import { avatarSchema, loginNameSchema, passwordSchema } from './identity.js';
 
 const id = z.string().uuid();
 const name = z.string().trim().min(1).max(100);
 const version = z.number().int().nonnegative();
+/** 与项目设置中的内置图标一一对应，空值恢复自动分配。 */
+export const projectIconCount = 30;
+export const projectIconSchema = z.number().int().min(0).lt(projectIconCount).nullable();
 export const projectRoleSchema = z.enum(['project_manager', 'project_lead', 'developer']);
 
 /** 管理命令外部输入契约；版本用于防止覆盖已保存的组织安排。 */
@@ -22,9 +25,9 @@ export const organizationCommandSchema = z.discriminatedUnion('action', [
 ]);
 export type OrganizationCommand = z.infer<typeof organizationCommandSchema>;
 
-export const directoryAccountSchema = z.object({ id, loginName: loginNameSchema, displayName: name, teamId: id.nullable(), disabled: z.boolean(), version, isSuperAdmin: z.boolean().optional() });
+export const directoryAccountSchema = z.object({ id, loginName: loginNameSchema, displayName: name, avatar: avatarSchema.optional(), teamId: id.nullable(), disabled: z.boolean(), version, isSuperAdmin: z.boolean().optional() });
 export const teamSchema = z.object({ id, name, leaderId: id, version });
-export const projectSchema = z.object({ id, teamId: id, name, version, archivedOn: z.iso.date().nullish(), members: z.array(z.object({ accountId: id, roles: z.array(projectRoleSchema) })) });
+export const projectSchema = z.object({ id, teamId: id, name, icon: projectIconSchema.optional(), version, archivedOn: z.iso.date().nullish(), members: z.array(z.object({ accountId: id, roles: z.array(projectRoleSchema) })) });
 export const organizationSnapshotSchema = z.object({
   accounts: z.array(directoryAccountSchema), teams: z.array(teamSchema), projects: z.array(projectSchema),
 });

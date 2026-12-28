@@ -83,6 +83,8 @@ try {
   await page.getByRole('alert').filter({ hasText: '偏好已变化' }).waitFor();
   assert.equal(await page.getByRole('button', { name: '换行时间轴', exact: true }).getAttribute('aria-pressed'), 'true');
   await page.getByRole('button', { name: '横向时间轴', exact: true }).click();
+  // 收窄窗口使五个已规划节点超过可用宽度，验证横向滚动和位置恢复。
+  await page.setViewportSize({ width: 1080, height: 1050 });
   await panel.locator('.is-horizontal').waitFor();
   await verifyAxisViewport();
   assert.equal(data.personalPreferences.milestoneMode, 'horizontal');
@@ -90,6 +92,7 @@ try {
   const scrollLeft = await panel.locator('.v2-ms-scroll').evaluate((element) => { element.scrollLeft = 160; return element.scrollLeft; });
   await panel.getByRole('button', { name: `查看详情：${planned.title}`, exact: true }).click(); await close();
   assert.equal(await panel.locator('.v2-ms-scroll').evaluate((element) => element.scrollLeft), scrollLeft);
+  await page.setViewportSize({ width: 1440, height: 1050 });
   await page.reload(); await panel.locator('.is-horizontal').waitFor();
   await page.getByRole('button', { name: '换行时间轴', exact: true }).click();
   await panel.locator('.v2-ms-roadmap-wrap').waitFor();
@@ -155,7 +158,7 @@ try {
   // 周报进度表入口顺序、文字版入口及返回后筛选不丢失。
   await page.goto(base + '/weekly-plans');
   await page.getByRole('button', { name: '文字版', exact: true }).waitFor();
-  assert.deepEqual(await page.locator('.w-heading button').allTextContents(), ['日期区间', '文字版', '里程碑']);
+  assert.deepEqual(await page.locator('.weekly-actions button').allTextContents(), ['日期区间', '文字版', '里程碑']);
   await page.getByLabel('筛选项目').selectOption(project.id);
   const sourcePeriods = [await page.getByLabel('总结区间', { exact: true }).inputValue(), await page.getByLabel('计划区间', { exact: true }).inputValue()];
   await page.getByRole('button', { name: '里程碑', exact: true }).click();

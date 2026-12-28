@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { BadRequestException, ForbiddenException, HttpException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, Injectable, UnauthorizedException } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
 import type { Identity } from '@ntfs/contracts';
 import { DatabaseService } from '../database/database.service.js';
@@ -40,7 +40,7 @@ export class IdentityService {
 
   /** 返回脱敏身份，不把数据库账号对象直接返回给客户端。 */
   publicIdentity(account: AccountRow, csrf: string): Identity {
-    return { id: account.id, loginName: account.login_name, displayName: account.display_name, isSuperAdmin: Boolean(account.is_super_admin), mustChangePassword: Boolean(account.must_change_password), csrfToken: csrf };
+    return { id: account.id, loginName: account.login_name, displayName: account.display_name, avatar: account.avatar, version: account.version, isSuperAdmin: Boolean(account.is_super_admin), mustChangePassword: Boolean(account.must_change_password), csrfToken: csrf };
   }
 
   /** 登录失败和频率限制使用统一错误，不透露账号是否存在或被禁用。 */
@@ -88,6 +88,22 @@ export class IdentityService {
       if (error instanceof UnauthorizedException) return false;
       throw error;
     }
+  }
+
+  /** 锁内检查本人会话和账号版本，不影响密码及其他已登录设备。 */
+  async changeAvatar(token: string, csrf: string, avatar: number | null, version: number): Promise<Identity> {
+    return this.database.transaction(async (manager) => {
+      const auth = await this.authenticate(manager, token, csrf);
+      const { account } = auth;
+      if (account.must_change_password) throw new ForbiddenException('请先修改临时密码。');
+      if (account.avatar === avatar) return this.publicIdentity(account, auth.csrf);
+      if (account.version !== version) throw new ConflictException('账号已在别处更新，请刷新后重新选择头像。');
+
+      const repository = new IdentityRepository(manager);
+      await repository.setAvatar(account.id, avatar);
+      await repository.audit(account.id, 'account.avatar_changed');
+      return this.publicIdentity({ ...account, avatar, version: version + 1 }, auth.csrf);
+    });
   }
 
   /** 本人改密须校验原密码；所有旧会话立即撤销。 */

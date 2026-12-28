@@ -66,6 +66,7 @@ async function smoke(): Promise<void> {
     const first = await signIn(initial);
     const second = await signIn(initial);
     assert.equal(first.identity.mustChangePassword, true);
+    assert.equal((await call('avatar', { avatar: 2, version: first.identity.version }, first.cookie, first.identity.csrfToken)).status, 403);
     const firstHash = digest(first.cookie.slice('ntfs_session='.length));
     const lifetime = async () => {
       const rows: unknown = await source.query('SELECT TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(3), expires_at) AS remaining FROM login_sessions WHERE token_hash = ?', [firstHash]);
@@ -101,6 +102,23 @@ async function smoke(): Promise<void> {
     assert.equal((await call('login', { loginName, password: initial })).status, 401);
     const third = await signIn(replacement);
     assert.equal(third.identity.mustChangePassword, false);
+
+    // 两个会话看到同一头像，过期版本和非内置编号不能覆盖已选值。
+    const fourth = await signIn(replacement);
+    const choice = { avatar: 0, version: third.identity.version };
+    const avatar = await call('avatar', choice, third.cookie, third.identity.csrfToken);
+    assert.equal(avatar.status, 200);
+    const saved = identitySchema.parse(await avatar.json());
+    assert.equal(saved.avatar, 0);
+    assert.equal(identitySchema.parse(await (await call('me', undefined, fourth.cookie)).json()).avatar, 0);
+    assert.equal((await call('avatar', { ...choice, avatar: 3 }, fourth.cookie, fourth.identity.csrfToken)).status, 409);
+    assert.equal((await call('avatar', { avatar: 99, version: saved.version }, third.cookie, third.identity.csrfToken)).status, 400);
+    assert.equal((await call('avatar', { avatar: null, version: saved.version }, third.cookie, 'wrong')).status, 403);
+    const lastAvatar = await call('avatar', { avatar: 29, version: saved.version }, third.cookie, third.identity.csrfToken);
+    const latest = identitySchema.parse(await lastAvatar.json());
+    assert.equal(latest.avatar, 29);
+    const reset = await call('avatar', { avatar: null, version: latest.version }, third.cookie, third.identity.csrfToken);
+    assert.equal(identitySchema.parse(await reset.json()).avatar, null);
 
     // 验证每次读取当前账号状态，而非信任登录时的快照。
     await source.query('UPDATE accounts SET disabled = 1 WHERE id = ?', [id]);

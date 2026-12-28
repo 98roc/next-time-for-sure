@@ -14,13 +14,13 @@ export class OrganizationRepository {
   /** 一次事务读取完整组织关系，服务层在返回前按当前身份裁剪。 */
   async snapshot(): Promise<OrganizationSnapshot> {
     // 账号与成员目录统一按创建时间倒序；同一毫秒创建时用ID稳定排序。
-    const accounts: unknown = await this.manager.query('SELECT id, login_name AS loginName, display_name AS displayName, team_id AS teamId, disabled, is_super_admin AS isSuperAdmin, version FROM accounts ORDER BY created_at DESC, id ASC FOR UPDATE');
+    const accounts: unknown = await this.manager.query('SELECT id, login_name AS loginName, display_name AS displayName, avatar, team_id AS teamId, disabled, is_super_admin AS isSuperAdmin, version FROM accounts ORDER BY created_at DESC, id ASC FOR UPDATE');
     const teams: unknown = await this.manager.query('SELECT id, name, leader_id AS leaderId, version FROM teams ORDER BY created_at ASC, id ASC');
-    const projects: unknown = await this.manager.query("SELECT id, team_id AS teamId, name, version, DATE_FORMAT(archived_on,'%Y-%m-%d') AS archivedOn FROM projects WHERE deleted_at IS NULL ORDER BY created_at DESC,id ASC");
+    const projects: unknown = await this.manager.query("SELECT id, team_id AS teamId, name, icon, version, DATE_FORMAT(archived_on,'%Y-%m-%d') AS archivedOn FROM projects WHERE deleted_at IS NULL ORDER BY created_at DESC,id ASC");
     const projectMemberships: unknown = await this.manager.query('SELECT project_id AS projectId, account_id AS accountId, roles_json FROM project_members');
     const pm = z.array(z.object({ projectId: z.string(), accountId: z.string(), roles_json: z.unknown() })).parse(projectMemberships);
-    const projectRows = z.array(z.object({ id: z.string(), teamId: z.string(), name: z.string(), version: z.number(), archivedOn: z.string().nullable() })).parse(projects);
-    const accountRows = z.array(z.object({ id: z.string(), loginName: z.string(), displayName: z.string(), teamId: z.string().nullable(), disabled: z.number(), isSuperAdmin: z.number(), version: z.number() })).parse(accounts);
+    const projectRows = z.array(z.object({ id: z.string(), teamId: z.string(), name: z.string(), icon: z.number().nullable(), version: z.number(), archivedOn: z.string().nullable() })).parse(projects);
+    const accountRows = z.array(z.object({ id: z.string(), loginName: z.string(), displayName: z.string(), avatar: z.number().nullable(), teamId: z.string().nullable(), disabled: z.number(), isSuperAdmin: z.number(), version: z.number() })).parse(accounts);
     return organizationSnapshotSchema.parse({
       accounts: accountRows.map((row) => ({ ...row, disabled: Boolean(row.disabled), isSuperAdmin: Boolean(row.isSuperAdmin) })), teams,
       projects: projectRows.map((row) => ({ ...row, members: pm.filter((member) => member.projectId === row.id).map((member) => ({ accountId: member.accountId, roles: z.array(projectRoleSchema).parse(decodeJson(member.roles_json)) })) })),
