@@ -2,17 +2,17 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useWorkspace } from './workspace';
 
-export type ProjectEntry = { anchor: string; save: (link: HTMLAnchorElement) => void };
+export type ProjectEntry = { source: 'weekly' | 'overview'; anchor: string; save: (link: HTMLAnchorElement) => void };
 
 /** 可见项目共用详情入口；使用站内导航，保留未保存修改的离开保护。 */
 export function ProjectLink({ projectId, entry }: { projectId: string; entry?: ProjectEntry | undefined }) {
   const { data } = useWorkspace();
   const project = data.projects.find((row) => row.id === projectId);
   if (!project) return null;
-  return <Link className="v2-project-link" data-weekly-anchor={entry?.anchor} state={entry ? { fromWeekly: true } : null}
+  return <Link className="v2-project-link" data-project-anchor={entry?.anchor} state={entry ? { projectSource: entry.source } : null}
     onClick={(event) => {
       if (entry && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) entry.save(event.currentTarget);
-    }} to={`/work?${new URLSearchParams({ project: projectId, tab: 'tasks' })}`}>{project.name}{entry && project.archivedOn && <small className="nt-muted"> · 已归档</small>}<span className="v2-project-arrow" aria-hidden="true"> →</span></Link>;
+    }} to={`/work?${new URLSearchParams({ project: projectId, tab: 'tasks' })}`}>{project.name}{entry?.source === 'weekly' && project.archivedOn && <small className="nt-muted"> · 已归档</small>}<span className="v2-project-arrow" aria-hidden="true"> →</span></Link>;
 }
 
 /** 项目汇总和周报共用标题条；排序把手、区间统计和业务操作由各入口提供。 */

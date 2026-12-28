@@ -1,5 +1,15 @@
-:root { color-scheme: light dark; --accent: #5066a6; --selected: #eef1fa; --canvas: #f5f6f9; --surface: #fff; --text: #242730; --muted: #686e7c; --line: #e3e6ed; --radius: 10px; font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; }
-@media (prefers-color-scheme: dark) { :root { --accent: #a8b9ee; --selected: #292f43; --canvas: #17191e; --surface: #20232a; --text: #edf0f5; --muted: #a3aab7; --line: #363b47; } }
+:root {
+  color-scheme: light dark;
+  --accent: light-dark(#5066a6, #a8b9ee);
+  --selected: light-dark(#eef1fa, #292f43);
+  --canvas: light-dark(#f5f6f9, #17191e);
+  --surface: light-dark(#fff, #20232a);
+  --text: light-dark(#242730, #edf0f5);
+  --muted: light-dark(#686e7c, #a3aab7);
+  --line: light-dark(#e3e6ed, #363b47);
+  --radius: 10px;
+  font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+}
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--canvas); color: var(--text); }
 button, a { -webkit-tap-highlight-color: transparent; }

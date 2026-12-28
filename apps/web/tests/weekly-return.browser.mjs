@@ -56,8 +56,37 @@ try {
   assert.equal(await page.locator('.w-segment [aria-pressed=true]').innerText(), '按人员');
   // 从侧栏重新进入周报使用本期默认视角。项目汇总的详情入口仍返回项目汇总。
   await page.locator('a[href="/work"]').first().click();
-  await link.first().click();
+  // 项目汇总有独立的日期和临时范围，详情页签切换不增加返回步数。
+  const overviewPeriod = page.getByLabel('汇总日期区间', { exact: true });
+  await overviewPeriod.selectOption('browse');
+  await page.locator('.v2-period-options button').filter({ hasText: earlier.startOn }).click();
+  await page.locator('.v2-period-options button').filter({ hasText: workspace.periods[1].startOn }).click();
+  await page.getByRole('button', { name: '应用范围' }).click();
+  await overviewPeriod.selectOption(earlier.id);
+  const target = link.nth(6);
+  await target.scrollIntoViewIfNeeded();
+  const overviewTop = await top();
+  assert.ok(overviewTop > 0);
+  await target.click();
+  await page.locator('.nt-tabs button').nth(1).click();
+  await page.locator('.nt-tabs button').nth(2).click();
   await page.getByRole('button', { name: '← 项目汇总' }).click();
+  await target.waitFor();
+  assert.equal(await overviewPeriod.inputValue(), earlier.id);
+  assert.equal(await overviewPeriod.locator('option:not([value="browse"])').count(), 2);
+  await page.waitForFunction((y) => Math.abs(document.querySelector('main').scrollTop - y) < 3, overviewTop);
+
+  // 浏览器后退与页内返回一致。刷新清除临时范围。
+  await target.click();
+  await page.locator('.nt-tabs button').nth(1).click();
+  await page.goBack();
+  await target.waitFor();
+  assert.equal(await overviewPeriod.inputValue(), earlier.id);
+  await page.waitForFunction((y) => Math.abs(document.querySelector('main').scrollTop - y) < 3, overviewTop);
+  await page.reload();
+  await target.waitFor();
+  assert.equal(await overviewPeriod.inputValue(), workspace.periods[1].id);
+  assert.equal(await overviewPeriod.locator('option:not([value="browse"])').count(), 3);
   await page.locator('a[href="/weekly-plans"]').first().click();
   await page.locator('.w-project').first().waitFor();
   assert.equal(await period.inputValue(), workspace.periods[1].id);
@@ -69,5 +98,14 @@ try {
   await page.waitForFunction((y) => Math.abs(document.querySelector('main').scrollTop - y) < 3, projectTop);
   assert.ok(projectTop > 0);
   assert.deepEqual(errors, []);
-  console.log('周报跨页返回通过');
+  // 已归档入口保留原列表，即使在详情切换到另一个页签。
+  workspace.projects[0].archivedOn = workspace.today;
+  await page.goto('http://127.0.0.1:50987/work?view=archived');
+  await link.first().click();
+  await page.locator('.nt-tabs button').nth(2).click();
+  await page.getByRole('button', { name: '← 项目汇总' }).click();
+  await link.first().waitFor();
+  assert.equal(await page.getByRole('button', { name: '已归档', exact: true }).getAttribute('aria-pressed'), 'true');
+  assert.deepEqual(errors, []);
+  console.log('周报与项目汇总跨页返回通过');
 } finally { await browser.close(); }

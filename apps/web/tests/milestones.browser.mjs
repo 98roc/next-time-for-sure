@@ -118,7 +118,12 @@ try {
   await screenshot('milestone-detail');
   await active.getByRole('button', { name: '编辑目标', exact: true }).click();
   assert.equal(await active.getByLabel('目标名称').evaluate((element) => getComputedStyle(element).fontSize), '16px');
-  assert.equal(await active.locator('.v2-dialog-footer').evaluate((element) => getComputedStyle(element).justifyContent), 'flex-end');
+  // 校验保存按钮的实际右边距，避免依赖浏览器对 flex 对齐关键字的序列化形式。
+  const gap = await active.getByRole('button', { name: '保存', exact: true }).evaluate((button) => {
+    const footer = button.closest('.v2-dialog-footer');
+    return footer.getBoundingClientRect().right - button.getBoundingClientRect().right - parseFloat(getComputedStyle(footer).paddingRight);
+  });
+  assert.ok(Math.abs(gap) <= 1, `保存按钮未靠右对齐，偏差 ${gap}px`);
   await active.getByRole('button', { name: `解除关联：${linked[0].title}`, exact: true }).click();
   assert.equal(saved.length, 1);
   await active.getByRole('button', { name: `恢复关联：${linked[0].title}`, exact: true }).click();

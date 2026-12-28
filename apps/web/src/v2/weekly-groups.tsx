@@ -11,7 +11,7 @@ import { usePointerSort } from './drag';
 import { OrderMenu } from './order-menu';
 import { useSortFeedback } from './sort-feedback';
 import { buildWeeklyRows, estimates } from './weekly-rows';
-import { ProjectHeading, ProjectLink } from './project-heading';
+import { ProjectHeading, ProjectLink, type ProjectEntry } from './project-heading';
 
 /** 两种视角各自维护组顺序；项目内任务顺序共享，人员筛选只替换可见位置。 */
 export function WeeklyGroups({ state, filter, view, sorting, initialExpanded, onProjectOpen }: {
@@ -21,7 +21,7 @@ export function WeeklyGroups({ state, filter, view, sorting, initialExpanded, on
 }) {
   const { data, run } = useWorkspace(), modal = useModal(), action = useSortFeedback(), root = useRef<HTMLDivElement>(null);
   const [expandedEmpty, setExpandedEmpty] = useState<Set<string>>(() => initialExpanded ?? new Set());
-  const entry = (anchor: string) => ({ anchor, save: (link: HTMLAnchorElement) => onProjectOpen(link, expandedEmpty) });
+  const entry = (anchor: string): ProjectEntry => ({ source: 'weekly', anchor, save: (link: HTMLAnchorElement) => onProjectOpen(link, expandedEmpty) });
   const rows = buildWeeklyRows(data, state), projectIds = action.ordered('projects', state.projectOrder.ids, (id) => id).filter((id) => filter === 'all' || id === filter);
   const backlogCounts = new Map<string, number>();
   for (const row of data.backlog) backlogCounts.set(row.projectId, (backlogCounts.get(row.projectId) ?? 0) + 1);

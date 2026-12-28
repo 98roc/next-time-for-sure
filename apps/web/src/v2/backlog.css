@@ -1,3 +1,19 @@
+/* 汇总页两栏共用表头高度和单行间距，项目详情与周报弹窗仍用紧凑列表。 */
+#nt-project .nt-columns:not(.nt-full) { grid-template-columns:minmax(0,1.8fr) minmax(284px,1fr); }
+#nt-project .nt-columns .nt-table th { white-space:nowrap; }
+#nt-project .nt-columns .nt-section.v2-overview-backlog { background:var(--nt-surface); }
+#nt-project .v2-overview-backlog .v2-section-heading {
+  min-height:41px; margin:0; padding:0 8px; background:var(--nt-bg); border-bottom:1px solid var(--nt-line);
+}
+#nt-project .v2-overview-backlog h4 { font-size:12px; font-weight:400; }
+#nt-project .v2-overview-backlog .v2-backlog-rows .nt-backlog { padding:var(--nt-cell,11px) 8px; font-size:13px; }
+#nt-project .v2-overview-backlog .v2-sort-handle { margin-right:0; }
+#nt-project .v2-overview-backlog .nt-prio {
+  padding:1px 6px; border-radius:4px; background:var(--nt-bg); color:var(--nt-muted); font-size:12px;
+}
+#nt-project .v2-overview-backlog .nt-link.v2-convert { padding:3px 4px; font-size:12px; }
+#nt-project .v2-overview-backlog .v2-convert:hover { background:var(--nt-selected); }
+
 #nt-project .v2-backlog-preview {
   margin-top:16px; padding:10px 16px 4px; background:var(--v2-bg);
   border:1px solid var(--v2-line); border-radius:10px;

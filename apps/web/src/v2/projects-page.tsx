@@ -1,5 +1,5 @@
 import { useProjectSort } from './project-sort';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { type V2SummaryRow } from '@ntfs/contracts';
@@ -14,29 +14,35 @@ import { AddBacklog, BacklogSummary, BacklogList } from './backlog';
 import { MilestonePanel } from './milestones';
 import { useMilestoneNavigation } from './milestone-navigation';
 import { ProjectSettingsButton } from './project-form';
-import { ProjectHeading } from './project-heading';
+import { useOverviewNavigation, useProjectScroll } from './project-navigation';
+import { ProjectHeading, type ProjectEntry } from './project-heading';
 import { TeamFilter } from './team-filter';
 
 /** 项目汇总、项目内页和里程碑总览共用当前授权项目，不建立独立任务副本。 */
 export function ProjectsPageV2() {
-  const periodOptions = usePeriodOptions();
-  const { data } = useWorkspace(), [params, setParams] = useSearchParams(), openMilestones = useMilestoneNavigation();
-  const archived = params.get('view') === 'archived';
-  const active = data.projects.filter((row) => !row.archivedOn);
-  const history = data.projects.filter((row) => row.archivedOn);
-  const projectSort = useProjectSort(active.map((row) => row.id), 'projects');
+  const { data } = useWorkspace(), [params, setParams] = useSearchParams();
   const navigate = useNavigate(), location = useLocation();
   const state: unknown = location.state;
-  const fromWeekly = typeof state === 'object' && state !== null && 'fromWeekly' in state && state.fromWeekly === true;
+  const source = typeof state === 'object' && state !== null && 'projectSource' in state ? state.projectSource : null;
+  const fromList = source === 'weekly' || source === 'overview';
+  const heading = useRef<HTMLElement>(null);
   const selected = params.get('project'), tab = params.get('tab') ?? 'tasks';
   const project = data.projects.find((row) => row.id === selected);
-  const [periodId, setPeriod] = useState(() => currentPeriod(data.periods, data.today)), [sorting, setSorting] = useState(false);
-  const roles = (role: string) => project?.members.filter((row) => row.roles.some((value) => value === role)).map((row) => data.accounts.find((account) => account.id === row.accountId)?.displayName ?? '历史成员').join('、');
-  if (project) return <>
-    <button className="nt-link" onClick={() => fromWeekly ? void navigate(-1) : setParams(project.archivedOn ? { view: 'archived' } : {})}>
-      {fromWeekly ? '← 返回周报与周计划' : '← 项目汇总'}
+
+  // 详情与汇总共用主滚动容器，进入详情时避免继承列表的滚动距离。
+  useLayoutEffect(() => {
+    const main = heading.current?.closest('main');
+    if (main) main.scrollTop = 0;
+  }, [selected]);
+
+  if (!project) return <ProjectSummary />;
+
+  const roles = (role: string) => project.members.filter((row) => row.roles.some((value) => value === role)).map((row) => data.accounts.find((account) => account.id === row.accountId)?.displayName ?? '历史成员').join('、');
+  return <>
+    <button className="nt-link" onClick={() => fromList ? void navigate(-1) : setParams(project.archivedOn ? { view: 'archived' } : {}, { replace: true })}>
+      {source === 'weekly' ? '← 返回周报与周计划' : '← 项目汇总'}
     </button>
-    <header className="v2-page-heading nt-row nt-between">
+    <header ref={heading} className="v2-page-heading nt-row nt-between">
       <div className="v2-project-identity">
         <h2>{project.name}{project.archivedOn && <small className="nt-muted"> · 已归档</small>}</h2>
         <p className="nt-muted">研发负责人 {roles('project_lead')} · 项目经理 {roles('project_manager')} · {project.members.length} 位成员</p>
@@ -46,18 +52,38 @@ export function ProjectsPageV2() {
     <div className="nt-tabs">
       {[{ id: 'tasks', label: '任务' }, { id: 'milestones', label: '里程碑' }, { id: 'backlog', label: '待建任务' }].map((item) =>
         <button key={item.id} aria-pressed={tab === item.id}
-          onClick={() => setParams({ project: project.id, tab: item.id }, fromWeekly ? { replace: true, state } : {})}>{item.label}</button>)}
+          onClick={() => setParams({ project: project.id, tab: item.id }, { replace: true, state })}>{item.label}</button>)}
     </div>
     {tab === 'milestones' ? <MilestonePanel projectId={project.id} /> : tab === 'backlog' ? <BacklogList projectId={project.id} /> : <>
       <BacklogSummary projectId={project.id} detail />
       <ProjectTasks projectId={project.id} />
     </>}
   </>;
+}
+
+/** 项目状态沿用原地址，日期及临时范围仅随本次汇总访问恢复。 */
+function ProjectSummary() {
+  const { data, user } = useWorkspace(), [params, setParams] = useSearchParams(), openMilestones = useMilestoneNavigation();
+  const { initial, save } = useOverviewNavigation();
+  const periodOptions = usePeriodOptions(initial?.span);
+  const archived = params.get('view') === 'archived';
+  const active = data.projects.filter((row) => !row.archivedOn);
+  const history = data.projects.filter((row) => row.archivedOn);
+  const projectSort = useProjectSort(active.map((row) => row.id), 'projects');
+  const [sorting, setSorting] = useState(false);
+  const [periodId, setPeriod] = useState(() => initial && data.periods.some((row) => row.id === initial.periodId)
+    ? initial.periodId : currentPeriod(data.periods, data.today));
+  const query = useQuery({ queryKey: ['v2', 'summary', user.id, user.isSuperAdmin, data.team?.id, periodId], queryFn: () => readSummary(periodId, data.team?.id), enabled: !archived && Boolean(periodId), refetchInterval: 10000 });
+  const heading = useProjectScroll(initial, archived || !periodId || Boolean(query.data));
+  const entry = (anchor: string): ProjectEntry => ({
+    source: 'overview', anchor, save: (link) => save(link, { periodId, span: periodOptions.span }),
+  });
+
   return <>
-    <div className="nt-row nt-between">
+    <header ref={heading} className="nt-row nt-between">
       <div><h2>项目</h2><p className="nt-muted">{data.team?.name ?? '未加入团队'} · {archived ? history.length : active.length} 个项目</p></div>
       <div className="nt-row"><TeamFilter />{!archived && <button onClick={() => openMilestones()}>里程碑总览</button>}</div>
-    </div>
+    </header>
     <div className="nt-tools">
       <div className="w-segment" role="group" aria-label="项目状态">
         <button aria-pressed={!archived} onClick={() => setParams({})}>进行中</button>
@@ -71,29 +97,28 @@ export function ProjectsPageV2() {
     </div>
     {archived ? <>
       {history.map((row) => <article key={row.id} className="nt-project">
-        <ProjectHeading projectId={row.id} handle={null} details={<p className="nt-muted">{row.archivedOn} 归档</p>} actions={<ProjectSettingsButton project={row} />} />
+        <ProjectHeading projectId={row.id} entry={entry(row.id)} handle={null} details={<p className="nt-muted">{row.archivedOn} 归档</p>} actions={<ProjectSettingsButton project={row} />} />
       </article>)}
       {!history.length && <div className="nt-empty">暂无已归档项目</div>}
-    </> : <ProjectOverview periodId={periodId} sort={projectSort} sorting={sorting} />}
+    </> : query.isPending && periodId ? <p role="status">正在读取区间执行情况…</p>
+      : query.error ? <Feedback error={query.error.message} />
+      : <ProjectOverview summary={query.data ?? []} entry={entry} sort={projectSort} sorting={sorting} />}
   </>;
 }
 
 /** 历史汇总的名称、执行人和状态来自区间末快照；点开后明确当前任务状态。 */
-function ProjectOverview({ periodId, sort, sorting }: { sorting: boolean; periodId: string; sort: ReturnType<typeof useProjectSort> }) {
-  const { data, user } = useWorkspace();
-  const query = useQuery({ queryKey: ['v2', 'summary', user.id, user.isSuperAdmin, data.team?.id, periodId], queryFn: () => readSummary(periodId, data.team?.id), enabled: Boolean(periodId), refetchInterval: 10000 });
-  if (query.isPending && periodId) return <p role="status">正在读取区间执行情况…</p>;
-  if (query.error) return <Feedback error={query.error.message} />;
+function ProjectOverview({ summary, entry, sort, sorting }: { summary: V2SummaryRow[]; entry: (id: string) => ProjectEntry; sorting: boolean; sort: ReturnType<typeof useProjectSort> }) {
+  const { data } = useWorkspace();
   return <div ref={sort.root}>{sort.feedback}<div {...sort.listProps}>{sort.ids.map((id) => {
     const project = data.projects.find((row) => row.id === id); if (!project) return null;
     if (sorting) return <div className="v2-project-sort-row" key={id} {...sort.rowProps(id)}>{sort.handle(id, project.name, true)}</div>;
-    const rows = (query.data ?? []).filter((row) => row.projectId === project.id).sort((a, b) => (a.priority ?? 3) - (b.priority ?? 3) || (a.createdAt ?? '9999').localeCompare(b.createdAt ?? '9999') || a.taskId.localeCompare(b.taskId));
-    return <ProjectSummaryCard key={project.id} projectId={project.id} rows={rows} projectSort={sort} />;
+    const rows = summary.filter((row) => row.projectId === project.id).sort((a, b) => (a.priority ?? 3) - (b.priority ?? 3) || (a.createdAt ?? '9999').localeCompare(b.createdAt ?? '9999') || a.taskId.localeCompare(b.taskId));
+    return <ProjectSummaryCard key={project.id} projectId={project.id} rows={rows} entry={entry(project.id)} projectSort={sort} />;
   })}{!sort.ids.length && <div className="nt-empty">暂无进行中的项目</div>}</div></div>;
 }
 
 /** 项目标题集中展示区间统计与任务排序入口；排序仍沿用项目页的原有权限及作用域。 */
-function ProjectSummaryCard({ projectId, rows, projectSort }: { projectId: string; rows: V2SummaryRow[]; projectSort: ReturnType<typeof useProjectSort> }) {
+function ProjectSummaryCard({ projectId, rows, entry, projectSort }: { entry: ProjectEntry; projectId: string; rows: V2SummaryRow[]; projectSort: ReturnType<typeof useProjectSort> }) {
   const { data } = useWorkspace();
   const taskSort = useProjectSort(rows.map((row) => row.taskId), 'tasks', projectId);
   const project = data.projects.find((row) => row.id === projectId);
@@ -101,11 +126,11 @@ function ProjectSummaryCard({ projectId, rows, projectSort }: { projectId: strin
   const hasBacklog = data.backlog.some((row) => row.projectId === projectId);
 
   return <article className="nt-project" {...projectSort.rowProps(projectId)}>
-    <ProjectHeading projectId={projectId} handle={projectSort.handle(projectId, project.name)} actions={<><AddBacklog projectId={projectId} />{taskSort.reset}</>}
+    <ProjectHeading projectId={projectId} entry={entry} handle={projectSort.handle(projectId, project.name)} actions={<><AddBacklog projectId={projectId} />{taskSort.reset}</>}
       details={<p className="nt-muted v2-project-counts"><span>区间任务 {rows.length}</span><span>未开始 {rows.filter((row) => row.status === 'not_started').length}</span><span>进行中 {rows.filter((row) => row.status === 'in_progress').length}</span><span>已完成 {rows.filter((row) => row.status === 'completed').length}</span></p>} />
     <div className={`nt-columns ${hasBacklog ? '' : 'nt-full'}`}>
       <section className="nt-section"><SummaryTable rows={rows} sort={taskSort} /></section>
-      {hasBacklog && <section className="nt-section"><BacklogSummary projectId={projectId} /></section>}
+      {hasBacklog && <section className="nt-section v2-overview-backlog"><BacklogSummary projectId={projectId} /></section>}
     </div>
   </article>;
 }

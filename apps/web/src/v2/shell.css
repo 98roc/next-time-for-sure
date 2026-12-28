@@ -32,6 +32,26 @@
 .v2-account-info > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :is(#ntfs-my-work, #ntfs-weekly-demo, #nt-project) .v2-account small { display: block; color: var(--v2-muted); font-size: 11px; }
 .v2-body { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+/* 主题与消息使用同一组图标按钮，避免继承各页面的业务按钮样式。 */
+.v2-topbar-actions { margin-left:auto; display:flex; align-items:center; gap:6px; flex-shrink:0; }
+:is(#nt-project,#ntfs-my-work,#ntfs-weekly-demo).v2-scope .v2-topbar button.v2-topbar-button {
+  display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; min-height:30px;
+  padding:0; border:0; border-radius:6px; background:transparent; color:var(--v2-muted); box-shadow:none;
+}
+:is(#nt-project,#ntfs-my-work,#ntfs-weekly-demo).v2-scope .v2-topbar button.v2-topbar-button:is(:hover,[aria-expanded=true]) { background:var(--v2-canvas); color:var(--v2-text); }
+.v2-theme { position:relative; display:flex; }
+.v2-theme-options {
+  position:absolute; z-index:60; right:0; top:calc(100% + 6px); width:148px; padding:5px;
+  background:var(--v2-bg); border:1px solid var(--v2-line); border-radius:9px; box-shadow:0 6px 20px #0002;
+}
+:is(#nt-project,#ntfs-my-work,#ntfs-weekly-demo).v2-scope .v2-theme-options button {
+  display:flex; align-items:center; gap:9px; width:100%; padding:7px 9px;
+  background:transparent; color:var(--v2-text); border:0; font-size:13px;
+}
+:is(#nt-project,#ntfs-my-work,#ntfs-weekly-demo).v2-scope .v2-theme-options button:hover { background:var(--v2-canvas); }
+:is(#nt-project,#ntfs-my-work,#ntfs-weekly-demo).v2-scope .v2-theme-options button[aria-pressed=true] { background:var(--v2-selected); color:var(--v2-accent); }
+.v2-theme-options .v2-theme-check { margin-left:auto; }
+
 .v2-topbar { display: flex; align-items: center; gap: 12px; flex-shrink: 0; height: 48px; padding: 0 24px; border-bottom: 1px solid var(--v2-line); color: var(--v2-muted); font-size: 12px; }
 :is(#ntfs-my-work, #ntfs-weekly-demo, #nt-project) .v2-sidebar-toggle { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 30px; height: 30px; min-height: 30px; padding: 5px; border: 0; border-radius: 5px; background: transparent; color: var(--v2-muted); cursor: pointer; }
 :is(#ntfs-my-work, #ntfs-weekly-demo, #nt-project) .v2-sidebar-toggle:hover { background: var(--v2-selected); color: var(--v2-accent); }

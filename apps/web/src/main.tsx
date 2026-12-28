@@ -1,3 +1,4 @@
+import { initializeTheme } from './theme';
 import { AppShell } from './layout/app-shell';
 import { WeeklyPageV2 } from './v2/weekly-page';
 import { StrictMode } from 'react';
@@ -15,6 +16,7 @@ import './style.css';
 import './controls.css';
 import './layout/workspace.css';
 
+initializeTheme();
 const client = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 5000, refetchOnWindowFocus: false } } });
 const root = document.getElementById('root');
 if (!root) throw new Error('Application root is missing');

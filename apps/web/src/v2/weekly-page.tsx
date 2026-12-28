@@ -1,4 +1,4 @@
-import { useWeeklyNavigation, useWeeklyScroll } from './weekly-navigation';
+import { useWeeklyNavigation, useProjectScroll } from './project-navigation';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { createOperationId } from '../identity/operation-id';
@@ -26,7 +26,7 @@ export function WeeklyPageV2() {
   });
   const [view, setView] = useState<'project' | 'people'>(initial?.view ?? 'project'), [filter, setFilter] = useState(() => initial && data.projects.some((project) => project.id === initial.filter) ? initial.filter : 'all'), [sorting, setSorting] = useState(false);
   const query = useQuery({ queryKey: ['v2', 'weekly', user.id, user.isSuperAdmin, data.team?.id, pair.summary, pair.plan], queryFn: () => readWeekly(pair.summary, pair.plan, data.team?.id), enabled: Boolean(pair.summary && pair.plan), refetchInterval: 10000 });
-  const heading = useWeeklyScroll(initial, Boolean(query.data));
+  const heading = useProjectScroll(initial, Boolean(query.data));
   const options = data.projects.filter((row) => !row.archivedOn || query.data?.projectOrder.ids.includes(row.id));
   const selected = options.some((row) => row.id === filter) ? filter : 'all';
   const order = view === 'project' ? query.data?.projectOrder : query.data?.peopleOrder;

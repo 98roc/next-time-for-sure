@@ -1,6 +1,5 @@
 /* 业务页面统一控件契约；卡片按钮保留各自布局，避免原生配色穿透深色主题。 */
-:root { --danger: #ad343e; --on-accent: #fff; }
-@media (prefers-color-scheme: dark) { :root { --danger: #ff9ca4; --on-accent: #17191e; } }
+:root { --danger: light-dark(#ad343e, #ff9ca4); --on-accent: light-dark(#fff, #17191e); }
 :is(.org-layout, .identity-layout) { overflow-wrap: anywhere; }
 :is(.org-layout, .identity-layout) form { display: grid; gap: 14px; }
 :is(.org-layout, .identity-layout) fieldset { display: grid; gap: 14px; border: 0; padding: 0; min-width: 0; }
