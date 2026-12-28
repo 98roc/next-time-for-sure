@@ -81,10 +81,29 @@ export class V2TaskRepository {
     return z.array(v2TaskSchema).parse(await this.manager.query(`${taskSelect} WHERE kind='project' AND project_id IN (${projectIds.map(() => '?').join(',')}) ORDER BY priority,created_at,id`, projectIds));
   }
 
+  /** 项目页排序只需标识和时间，历史删除项也要保留在完整顺序中。 */
+  async orderItems(projectIds: string[]) {
+    if (!projectIds.length) return [];
+    return z.array(z.object({ id: z.string(), projectId: z.string(), createdAt: z.string().nullable() })).parse(await this.manager.query(
+      `SELECT id,project_id AS projectId,${instantColumn('created_at', 'createdAt')} FROM v2_tasks
+       WHERE kind='project' AND project_id IN (${projectIds.map(() => '?').join(',')}) ORDER BY priority,created_at,id`, projectIds));
+  }
+
+  /** 双栏只需有效排期对应的任务及历史总结中仍存在的任务。后者即使已改期，也参与文字版版本校验。 */
+  async periodTasks(projectIds: string[], periodIds: string[], historicalIds: string[]) {
+    if (!projectIds.length || !periodIds.length) return [];
+    const historical = historicalIds.length ? ` OR id IN (${historicalIds.map(() => '?').join(',')})` : '';
+    return z.array(v2TaskSchema).parse(await this.manager.query(
+      `${taskSelect} WHERE kind='project' AND deleted_at IS NULL AND project_id IN (${projectIds.map(() => '?').join(',')})
+       AND (id IN (SELECT task_id FROM v2_arrangements WHERE period_id IN (${periodIds.map(() => '?').join(',')}))${historical})
+       ORDER BY priority,created_at,id`, [...projectIds, ...periodIds, ...historicalIds]));
+  }
+
   /** 当前安排供编辑使用，历史总结不能用此查询替代有效时间片。 */
-  async arrangements(taskIds: string[]) {
-    if (!taskIds.length) return [];
-    return z.array(v2ArrangementSchema.extend({ plannedDays: z.coerce.number().nullable(), unplanned: z.coerce.boolean().nullable() })).parse(await this.manager.query(`SELECT a.task_id AS taskId,a.period_id AS periodId,a.planned_days AS plannedDays,a.work_note AS workNote,a.carried_from_period_id AS carriedFromPeriodId,a.position,a.version,l.unplanned FROM v2_arrangements a LEFT JOIN v2_task_planning_labels l ON l.task_id=a.task_id AND l.period_id=a.period_id WHERE a.task_id IN (${taskIds.map(() => '?').join(',')}) ORDER BY a.position,a.task_id`, taskIds));
+  async arrangements(taskIds: string[], periodIds?: string[]) {
+    if (!taskIds.length || periodIds?.length === 0) return [];
+    const periods = periodIds ? ` AND a.period_id IN (${periodIds.map(() => '?').join(',')})` : '';
+    return z.array(v2ArrangementSchema.extend({ plannedDays: z.coerce.number().nullable(), unplanned: z.coerce.boolean().nullable() })).parse(await this.manager.query(`SELECT a.task_id AS taskId,a.period_id AS periodId,a.planned_days AS plannedDays,a.work_note AS workNote,a.carried_from_period_id AS carriedFromPeriodId,a.position,a.version,l.unplanned FROM v2_arrangements a LEFT JOIN v2_task_planning_labels l ON l.task_id=a.task_id AND l.period_id=a.period_id WHERE a.task_id IN (${taskIds.map(() => '?').join(',')})${periods} ORDER BY a.position,a.task_id`, [...taskIds, ...(periodIds ?? [])]));
   }
 
   /** 新安排保留内容和来源；系统顺延复制预计值，但不复制人工工作文本。 */

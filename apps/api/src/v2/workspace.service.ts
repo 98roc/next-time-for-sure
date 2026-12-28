@@ -24,7 +24,7 @@ import { previewImpact, requireConfirmation } from './impact.js';
 import { buildWeeklyState } from './weekly-state.js';
 import { memberImpact, mutateTeam, requireTeamLeader } from './team-management.js';
 import { authorizeEdit, saveTask } from './task-edit.js';
-import { summarizePeriod } from './history.js';
+import { readSummaries } from './period-order.js';
 import { V2PlanningLabelsRepository } from './planning-labels.repository.js';
 import { V2TaskReminderRepository } from './task-reminder.repository.js';
 
@@ -46,6 +46,7 @@ export class V2WorkspaceService {
       await personal.ensure(context.actor.id);
       if (context.teamId) await rolloverTeam(manager, context.teamId);
       const projectIds = context.projects.map((project) => project.id), visible = await tasks.visible(context.actor.id, projectIds);
+      const backlog = await projects.backlog(projectIds);
       const settings = context.teamId ? await planning.settings(context.teamId) : { messages: [], version: 0 };
       const editable = visible.filter((task) => canChangeTaskStatus(context.actor, task, context.projects.find((project) => project.id === task.projectId)));
       return {
@@ -55,11 +56,11 @@ export class V2WorkspaceService {
         periodWindow: context.teamId ? await planning.periodWindow(context.teamId) : { before: v2PeriodWindowLimits.before, after: v2PeriodWindowLimits.after, version: 0 },
         personalPreferences: await new PersonalWorkRepository(manager).preferences(context.actor.id),
         categoryPeriodFilters: await personal.periodFilterCategoryIds(context.actor.id),
-        orders: await readProjectOrders(manager, context),
+        orders: await readProjectOrders(manager, context, backlog),
         team: context.organization.teams.find((team) => team.id === context.teamId) ?? null, teamMessages: settings.messages, teamVersion: settings.version, teamLeader: context.teamLeader, today, naturalWeekStart: naturalWeek(today).startOn,
         accounts: context.organization.accounts.filter((account) => (account.teamId === context.teamId && context.teamId !== null) || (context.actor.isSuperAdmin && account.id === context.actor.id)),
         projects: context.projects.map((project) => ({ id: project.id, teamId: project.teamId, name: context.organization.projects.find((entry) => entry.id === project.id)?.name ?? '', version: context.organization.projects.find((entry) => entry.id === project.id)?.version ?? 0, members: project.members, canContribute: canParticipateProject(context.actor, project), canManage: canManageProject(context.actor, project), canCreate: canCreateProjectTask(context.actor, project, context.actor.id) || canManageProject(context.actor, project), canConfirmMilestone: canConfirmMilestone(context.actor, { projectId: project.id }, project) })),
-        periods: context.teamId ? await planning.periods(context.teamId) : [], tasks: visible, arrangements: await tasks.arrangements(visible.map((task) => task.id)), milestones: await projects.milestones(projectIds), backlog: await projects.backlog(projectIds),
+        periods: context.teamId ? await planning.periods(context.teamId) : [], tasks: visible, arrangements: await tasks.arrangements(visible.map((task) => task.id)), milestones: await projects.milestones(projectIds), backlog,
         categories: await personal.categories(context.actor.id), placements: (await personal.placements(context.actor.id)).filter((row) => visible.some((task) => task.id === row.taskId && task.executorId === context.actor.id)), personalVersion: await personal.version(context.actor.id),
       };
     });
@@ -111,11 +112,11 @@ export class V2WorkspaceService {
   /** 项目总览与周报使用同一历史计算，不以当前状态覆盖已结束区间。 */
   async summary(token: string, periodId: string, teamId?: string) {
     return this.database.transaction(async (manager) => {
-      const context = await loadV2Context(manager, this.identity, token, undefined, teamId ?? null), tasks = new V2TaskRepository(manager), planning = new V2PlanningRepository(manager);
+      const context = await loadV2Context(manager, this.identity, token, undefined, teamId ?? null), planning = new V2PlanningRepository(manager);
       const period = context.teamId ? (await planning.periods(context.teamId)).find((row) => row.id === periodId) : undefined;
       if (!period) throw new ConflictException('日期区间不存在。');
-      const ids = await tasks.projectTaskIds(context.projects.map((row) => row.id));
-      return summarizePeriod(period, await tasks.history(ids), await planning.arrangementHistory(ids), new Date().toISOString(), await new V2PlanningLabelsRepository(manager).read(ids));
+      const [summary] = await readSummaries(manager, context.projects.map((row) => row.id), [period]);
+      return summary ?? [];
     });
   }
 

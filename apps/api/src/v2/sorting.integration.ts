@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict';
+import { mock } from 'node:test';
+import { readPeriodOrders } from './period-order.js';
+import { V2TaskRepository } from './task.repository.js';
+import { V2PlanningRepository } from './planning.repository.js';
+import { V2PlanningLabelsRepository } from './planning-labels.repository.js';
+import { summarizePeriod } from './history.js';
 import { randomUUID } from 'node:crypto';
 import type { DataSource } from 'typeorm';
 import { z } from 'zod';
-import { v2WeeklyStateSchema, type V2Workspace } from '@ntfs/contracts';
+import { v2WeeklyStateSchema, type V2WeeklyState, type V2Workspace } from '@ntfs/contracts';
 import { v2ResultSchema } from './repository-utils.js';
 import { verifyWeeklyOrderMigration } from './weekly-order-migration.integration.js';
 
@@ -181,7 +187,9 @@ export async function verifySorting(h: Harness): Promise<void> {
 
     const expected = [projectId, hiddenProjectId, first, second];
     assert.deepEqual(order(await state(), 'project-page:projects').ids, expected);
-    assert.deepEqual((await weekly()).projectOrder.ids, expected);
+    const report = await weekly();
+    assert.deepEqual(report.projectOrder.ids, expected);
+    await verifyPeriodReads(source, expected, report);
     assert.deepEqual(order(await state(manager), 'project-page:projects').ids, [second, first, projectId]);
     assert.deepEqual((await weekly(manager)).projectOrder.ids, [second, first, projectId]);
   } finally {
@@ -198,4 +206,33 @@ export async function verifySorting(h: Harness): Promise<void> {
   assert.equal(persisted.find((row) => row.scope_key === backlogScope)?.manual_order, 1);
   assert.ok(persisted.some((row) => row.scope_key === 'weekly:projects' && row.version > 0));
   console.log('Sorting API/MySQL verified: defaults, manual project append and task prepend, reset, stale versions, permissions, hidden items, independent pages/tasks and account-isolated weekly project order.');
+}
+
+/** 真实多项目夹具对照完整历史，防止按周期裁剪漏项或每个项目重复读取历史。 */
+async function verifyPeriodReads(source: DataSource, projectIds: string[], report: V2WeeklyState) {
+  const periods = [report.summaryPeriod, report.planPeriod];
+  const runner = source.createQueryRunner();
+  await runner.connect();
+  const capture = mock.method(runner, 'query');
+  try {
+    const manager = runner.manager;
+    const { summaries, sources } = await readPeriodOrders(manager, projectIds, periods);
+    const sql = capture.mock.calls.map((call) => String(call.arguments[0]));
+    assert.equal(sql.filter((query) => query.includes('FROM v2_task_events ')).length, 1);
+    assert.equal(sql.filter((query) => query.includes('FROM v2_arrangement_history ')).length, 1);
+    assert.equal(sources.length, projectIds.length * periods.length);
+
+    // 对照组不按区间预筛选，覆盖当前、未来、空项目和历史任务。
+    const tasks = new V2TaskRepository(manager);
+    const ids = await tasks.projectTaskIds(projectIds);
+    const events = await tasks.history(ids);
+    const arrangements = await new V2PlanningRepository(manager).arrangementHistory(ids);
+    const labels = await new V2PlanningLabelsRepository(manager).read(ids);
+    const now = new Date().toISOString();
+    assert.deepEqual(summaries, periods.map((period) => summarizePeriod(period, events, arrangements, now, labels)));
+    assert.deepEqual(report.summary, summaries[0]);
+  } finally {
+    capture.mock.restore();
+    await runner.release();
+  }
 }

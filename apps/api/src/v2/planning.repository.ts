@@ -70,7 +70,19 @@ export class V2PlanningRepository {
   /** 仅加载已授权任务历史，不能借共享区间读取私人或无权项目。 */
   async arrangementHistory(taskIds: string[]) {
     if (!taskIds.length) return [];
-    return z.array(z.object({ plannedDays: z.coerce.number().nullable(), voided: z.coerce.boolean().optional() }).passthrough().pipe(v2ArrangementHistorySchema)).parse(await this.manager.query(`SELECT id,task_id AS taskId,period_id AS periodId,provenance,planned_days AS plannedDays,work_note AS workNote,carried_from_period_id AS carriedFromPeriodId,voided,${instantColumn('valid_from','validFrom')},${instantColumn('valid_until','validUntil')} FROM v2_arrangement_history WHERE task_id IN (${taskIds.map(() => '?').join(',')}) ORDER BY valid_from,id`, taskIds));
+    return this.historyRows(`task_id IN (${taskIds.map(() => '?').join(',')})`, taskIds);
+  }
+
+  /** 汇总先选出目标周期内的历史排期，保留后来删除的任务和迁移补录，再由历史规则判断有效性。 */
+  async projectPeriodHistory(projectIds: string[], periodIds: string[]) {
+    if (!projectIds.length || !periodIds.length) return [];
+    return this.historyRows(`period_id IN (${periodIds.map(() => '?').join(',')})
+      AND task_id IN (SELECT id FROM v2_tasks WHERE kind='project' AND project_id IN (${projectIds.map(() => '?').join(',')}))`,
+    [...periodIds, ...projectIds]);
+  }
+
+  private async historyRows(condition: string, params: string[]) {
+    return z.array(z.object({ plannedDays: z.coerce.number().nullable(), voided: z.coerce.boolean().optional() }).passthrough().pipe(v2ArrangementHistorySchema)).parse(await this.manager.query(`SELECT id,task_id AS taskId,period_id AS periodId,provenance,planned_days AS plannedDays,work_note AS workNote,carried_from_period_id AS carriedFromPeriodId,voided,${instantColumn('valid_from','validFrom')},${instantColumn('valid_until','validUntil')} FROM v2_arrangement_history WHERE ${condition} ORDER BY valid_from,id`, params));
   }
   /** 整稿仅供团队负责人，受限成员不调用本查询。 */
   async report(teamId: string, summaryId: string, planId: string): Promise<V2ReportText | null> { return z.array(textSchema).parse(await this.manager.query('SELECT body,manual,source_hash AS sourceHash,version FROM v2_report_texts WHERE team_id=? AND summary_period_id=? AND plan_period_id=?', [teamId, summaryId, planId]))[0] ?? null; }
