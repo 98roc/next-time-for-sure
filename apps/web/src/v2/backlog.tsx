@@ -48,14 +48,14 @@ export function WeeklyBacklog({ projectId, planPeriodId }: { projectId: string; 
 }
 
 /** 待建按项目共享顺序。周计划只提供转正时的默认排期，不按周过滤待建。 */
-export function BacklogSummary({ projectId, detail = false, weeklyPlan }: { projectId: string; detail?: boolean; weeklyPlan?: WeeklyPlan }) {
+export function BacklogSummary({ projectId, weeklyPlan }: { projectId: string; weeklyPlan?: WeeklyPlan }) {
   const { data } = useWorkspace(), modal = useModal();
   const project = data.projects.find((item) => item.id === projectId);
   const rows = data.backlog.filter((row) => row.projectId === projectId);
   const sort = useProjectSort(rows.map((row) => row.id), 'backlog', projectId);
   if (!project || (!rows.length && !weeklyPlan)) return null;
   const byId = new Map(rows.map((row) => [row.id, row]));
-  return <div ref={sort.root} className={detail ? 'v2-backlog-preview' : undefined}>
+  return <div ref={sort.root}>
     <div className="v2-section-heading">
       {weeklyPlan ? <AddBacklog projectId={projectId} className="w-button" /> : <h4>待建任务 · {rows.length}</h4>}
       {sort.reset}

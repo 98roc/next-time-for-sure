@@ -1,4 +1,4 @@
-/* 汇总页两栏共用表头高度和单行间距，项目详情与周报弹窗仍用紧凑列表。 */
+/* 汇总页两栏共用表头高度和单行间距，周报弹窗使用紧凑列表。 */
 #nt-project .nt-columns:not(.nt-full) { grid-template-columns:minmax(0,1.8fr) minmax(284px,1fr); }
 #nt-project .nt-columns .nt-table th { white-space:nowrap; }
 #nt-project .nt-columns .nt-section.v2-overview-backlog { background:var(--nt-surface); }
@@ -14,11 +14,7 @@
 #nt-project .v2-overview-backlog .nt-link.v2-convert { padding:3px 4px; font-size:12px; }
 #nt-project .v2-overview-backlog .v2-convert:hover { background:var(--nt-selected); }
 
-#nt-project .v2-backlog-preview {
-  margin-top:16px; padding:10px 16px 4px; background:var(--v2-bg);
-  border:1px solid var(--v2-line); border-radius:10px;
-}
-#nt-project .v2-backlog-preview .v2-backlog-rows { max-height:172px; overflow:auto; }
+#nt-project .nt-tabs .v2-backlog-count { display:inline-block; margin-left:6px; text-align:center; }
 :is(#nt-project,#ntfs-weekly-demo) .v2-backlog-rows .nt-backlog { align-items:center; padding:5px 0; gap:8px; }
 :is(#nt-project,#ntfs-weekly-demo) .v2-backlog-rows .v2-backlog-title { flex:1; min-width:0; text-align:left; overflow-wrap:anywhere; }
 :is(#nt-project,#ntfs-weekly-demo) .v2-backlog-rows .nt-prio { font-variant-numeric:tabular-nums; }
@@ -39,6 +35,7 @@
   color:var(--v2-accent); border-color:color-mix(in srgb,var(--v2-accent) 32%,var(--v2-line));
 }
 #ntfs-weekly-demo .w-plan-actions .w-open-backlog:hover { border-color:var(--v2-accent); }
+#nt-project .v2-backlog-count,
 #ntfs-weekly-demo .w-open-backlog span {
   min-width:18px; padding:0 5px; background:var(--v2-selected); color:var(--v2-accent);
   line-height:18px; font-size:12px; font-variant-numeric:tabular-nums; border-radius:10px;

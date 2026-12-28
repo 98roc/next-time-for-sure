@@ -37,6 +37,7 @@ export function ProjectsPageV2() {
 
   if (!project) return <ProjectSummary />;
 
+  const backlogCount = data.backlog.filter((row) => row.projectId === project.id).length;
   const roles = (role: string) => project.members.filter((row) => row.roles.some((value) => value === role)).map((row) => data.accounts.find((account) => account.id === row.accountId)?.displayName ?? '历史成员').join('、');
   return <>
     <button className="nt-link" onClick={() => fromList ? void navigate(-1) : setParams(project.archivedOn ? { view: 'archived' } : {}, { replace: true })}>
@@ -52,12 +53,14 @@ export function ProjectsPageV2() {
     <div className="nt-tabs">
       {[{ id: 'tasks', label: '任务' }, { id: 'milestones', label: '里程碑' }, { id: 'backlog', label: '待建任务' }].map((item) =>
         <button key={item.id} aria-pressed={tab === item.id}
-          onClick={() => setParams({ project: project.id, tab: item.id }, { replace: true, state })}>{item.label}</button>)}
+          onClick={() => setParams({ project: project.id, tab: item.id }, { replace: true, state })}>
+          {item.label}
+          {item.id === 'backlog' && backlogCount > 0 && <span className="v2-backlog-count">{backlogCount}</span>}
+        </button>)}
     </div>
-    {tab === 'milestones' ? <MilestonePanel projectId={project.id} /> : tab === 'backlog' ? <BacklogList projectId={project.id} /> : <>
-      <BacklogSummary projectId={project.id} detail />
-      <ProjectTasks projectId={project.id} />
-    </>}
+    {tab === 'milestones' ? <MilestonePanel projectId={project.id} />
+      : tab === 'backlog' ? <BacklogList projectId={project.id} />
+      : <ProjectTasks projectId={project.id} />}
   </>;
 }
 
