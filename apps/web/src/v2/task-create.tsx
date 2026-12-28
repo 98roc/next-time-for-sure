@@ -11,7 +11,7 @@ import { otherTaskSource, taskSourceProjects, TaskCreateSource } from './task-cr
 import { TaskReminderButton } from './task-reminder';
 
 /** 单条新建、批量新建和待建转换复用核心字段，入口只提供默认项目与日期。 */
-export function TaskCreate({ projectId, periodId, personal = false, batch = false, backlog, onDone }: { projectId?: string; periodId?: string; personal?: boolean; batch?: boolean; backlog?: { id: string; version: number; title: string; priority: number; creatorId: string }; onDone?: () => void }) {
+export function TaskCreate({ projectId, periodId, personal = false, batch = false, backlog, onDone }: { projectId?: string; periodId?: string; personal?: boolean; batch?: boolean; backlog?: { id: string; version: number; title: string; priority: number; creatorId: string; remark?: string | undefined }; onDone?: () => void }) {
   const { data, user, run, notify, refresh } = useWorkspace(), modal = useModal(), action = useAction(), formId = useId();
   const initialProject = projectId ?? (personal ? 'private' : data.projects.find((row) => row.canCreate)?.id ?? '');
   const [source, setSource] = useState(initialProject);
@@ -20,7 +20,7 @@ export function TaskCreate({ projectId, periodId, personal = false, batch = fals
   const projects = taskSourceProjects(data, user);
   const [categoryId, setCategoryId] = useState(data.categories.find((row) => row.status === 'not_started' && row.isDefault)?.id ?? '');
   const completed = personalPlacement && data.categories.find((row) => row.id === categoryId)?.status === 'completed';
-  const makeRow = (): V2ProjectTaskInput => ({ projectId: initialProject, title: backlog?.title ?? '', priority: backlog?.priority ?? 3, executorId: user.isSuperAdmin || data.projects.find((row) => row.id === initialProject)?.members.some((row) => row.accountId === user.id) ? user.id : '', periodId: periodId ?? currentPeriod(data.periods, data.today), plannedDays: null, milestoneId: null });
+  const makeRow = (): V2ProjectTaskInput => ({ projectId: initialProject, title: backlog?.title ?? '', remark: backlog?.remark, priority: backlog?.priority ?? 3, executorId: user.isSuperAdmin || data.projects.find((row) => row.id === initialProject)?.members.some((row) => row.accountId === user.id) ? user.id : '', periodId: periodId ?? currentPeriod(data.periods, data.today), plannedDays: null, milestoneId: null });
   const [rows, setRows] = useState(() => [{ key: createOperationId(), value: makeRow() }]);
   const [initial] = useState(() => JSON.stringify({ source, categoryId, rows }));
   const dirty = JSON.stringify({ source, categoryId, rows }) !== initial;
@@ -58,7 +58,7 @@ export function TaskCreate({ projectId, periodId, personal = false, batch = fals
       }
     }
   }
-  function finish() { if (onDone) onDone(); else modal.finish(); if (forOthers) notify('操作成功'); }
+  function finish() { if (onDone) onDone(); else modal.finish(); if (backlog) notify('已转为正式任务'); else if (forOthers) notify('操作成功'); }
   function submit() {
     const first = rows[0]?.value;
     if (first && source !== 'private' && completed) {

@@ -25,6 +25,24 @@ function arrangement(task: V2Task, target: V2Period, from = '2026-10-10T00:00:00
   return { id: randomUUID(), taskId: task.id, periodId: target.id, validFrom: from, validUntil: null, provenance: 'scheduled', plannedDays: null };
 }
 
+test('退回待建再安排沿用来源关系，已结束周报保留旧任务，本期只显示新任务', () => {
+  const returnedAt = '2026-10-19T04:00:00.000Z', scheduledAt = '2026-10-20T05:00:00.000Z';
+  const previous = event(initial, initial.createdAt, 'created', null);
+  const closed = event({ ...initial, version: 1, deletedAt: returnedAt, updatedAt: returnedAt }, returnedAt, 'returned_to_backlog', initial.status);
+  const replacement = { ...initial, id: randomUUID(), title: '重新安排', createdAt: scheduledAt, updatedAt: scheduledAt };
+  const events = [previous, closed, { ...event(replacement, scheduledAt, 'created', null), sourceTaskId: initial.id, fromBacklog: true }];
+  const rows = [
+    { ...arrangement(initial, period), validUntil: returnedAt },
+    { ...arrangement(initial, second), validUntil: returnedAt },
+    arrangement(replacement, second, scheduledAt),
+  ];
+  const now = '2026-10-21T00:00:00.000Z';
+  const original = summarizePeriod(period, [previous], [arrangement(initial, period)], now);
+  assert.equal(original.length, 1);
+  assert.deepEqual(summarizePeriod(period, events, rows, now), original);
+  assert.deepEqual(summarizePeriod(second, events, rows, now).map((row) => row.taskId), [replacement.id]);
+});
+
 test('V2 周期内删除任意状态任务后不再显示总结，周期结束也不复现', () => {
   const deletedAt = '2026-10-14T01:00:00.000Z';
   for (const status of ['not_started', 'in_progress', 'completed'] as const) {

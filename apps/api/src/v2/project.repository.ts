@@ -5,7 +5,8 @@ import { v2BacklogSchema, v2MilestoneSchema, type V2Backlog, type V2Milestone } 
 import { instantColumn } from './repository-utils.js';
 
 const milestoneSelect = `SELECT id,project_id AS projectId,title,DATE_FORMAT(expected_on,'%Y-%m-%d') AS expectedOn,status,needs_review AS needsReview,version,${instantColumn('created_at', 'createdAt')} FROM v2_milestones`;
-const backlogSelect = `SELECT id,project_id AS projectId,creator_id AS creatorId,title,priority,version,converted_task_id AS convertedTaskId,${instantColumn('deleted_at', 'deletedAt')},${instantColumn('created_at', 'createdAt')} FROM v2_backlog`;
+const backlogSelect = `SELECT id,project_id AS projectId,creator_id AS creatorId,title,priority,version,converted_task_id AS convertedTaskId,
+  source_task_id AS sourceTaskId,COALESCE((SELECT t.remark FROM v2_tasks t WHERE t.id=v2_backlog.source_task_id AND t.project_id=v2_backlog.project_id),'') AS remark,${instantColumn('deleted_at', 'deletedAt')},${instantColumn('created_at', 'createdAt')} FROM v2_backlog`;
 const milestones = z.array(v2MilestoneSchema.extend({ needsReview: z.union([z.boolean(), z.number()]).transform(Boolean) }));
 
 /** 待建和里程碑的持久化层，不复制任务或跨入口状态。 */
@@ -20,8 +21,8 @@ export class V2ProjectRepository {
   async backlog(projectIds: string[]): Promise<V2Backlog[]> { return projectIds.length ? z.array(v2BacklogSchema).parse(await this.manager.query(`${backlogSelect} WHERE deleted_at IS NULL AND converted_task_id IS NULL AND project_id IN (${projectIds.map(() => '?').join(',')}) ORDER BY priority,created_at,id`, projectIds)) : []; }
   /** 删除记录不对外暴露，但同一次删除幂等仍可核对来源。 */
   async backlogItem(id: string): Promise<V2Backlog | undefined> { return z.array(v2BacklogSchema).parse(await this.manager.query(`${backlogSelect} WHERE id=?`, [id]))[0]; }
-  /** 新增待建只有名称与优先级，创建人来自当前身份。 */
-  async createBacklog(row: V2Backlog): Promise<void> { await this.manager.query('INSERT INTO v2_backlog(id,project_id,creator_id,title,priority,created_at) VALUES (?,?,?,?,?,UTC_TIMESTAMP(3))', [row.id, row.projectId, row.creatorId, row.title, row.priority]); }
+  /** 直接新增和退回共用写入；原任务只读保留，备注由来源关联读取。 */
+  async createBacklog(row: V2Backlog): Promise<void> { await this.manager.query('INSERT INTO v2_backlog(id,project_id,creator_id,title,priority,source_task_id,created_at) VALUES (?,?,?,?,?,?,UTC_TIMESTAMP(3))', [row.id, row.projectId, row.creatorId, row.title, row.priority, row.sourceTaskId ?? null]); }
   /** 修改不会改变创建人或生成审批状态。 */
   async editBacklog(id: string, title: string, priority: number): Promise<void> { await this.manager.query('UPDATE v2_backlog SET title=?,priority=?,version=version+1 WHERE id=?', [title, priority, id]); }
   /** 删除保留必要来源关系与版本。 */

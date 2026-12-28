@@ -27,7 +27,8 @@ export function authorizeTaskCommand(context: V2Context, command: V2TaskCommand,
   const project = context.projects.find((row) => row.id === existing.projectId);
   if (existing.kind === 'project' && (!project || !canParticipateProject(context.actor, project))) throw new ForbiddenException('当前项目仅有查看权限。');
   const manage = project !== undefined && canManageProject(context.actor, project);
-  if (command.action === 'delete') {
+  if (command.action === 'delete' || command.action === 'return_to_backlog') {
+    if (existing.kind === 'private' && command.action === 'return_to_backlog') throw new ForbiddenException('私人任务不能退回项目待建。');
     if (existing.kind === 'private' || manage || (existing.creatorId === context.actor.id && existing.status === 'not_started')) return;
   } else if (command.action === 'set_status') {
     if (canChangeTaskStatus(context.actor, existing, project)) return;

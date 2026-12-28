@@ -10,7 +10,7 @@ import { currentPeriod, Feedback, periodLabel, PlanningBadge, StatusBadge } from
 import { readSummary } from './api';
 import { TaskEditor, TaskHistory } from './task-editor';
 import { TaskCreate } from './task-create';
-import { BacklogSummary, BacklogList } from './backlog';
+import { AddBacklog, BacklogSummary, BacklogList } from './backlog';
 import { MilestonePanel } from './milestones';
 import { useMilestoneNavigation } from './milestone-navigation';
 import { ProjectSettingsButton } from './project-form';
@@ -45,7 +45,10 @@ export function ProjectsPageV2() {
         <button key={item.id} aria-pressed={tab === item.id}
           onClick={() => setParams({ project: project.id, tab: item.id }, fromWeekly ? { replace: true, state } : {})}>{item.label}</button>)}
     </div>
-    {tab === 'milestones' ? <MilestonePanel projectId={project.id} /> : tab === 'backlog' ? <BacklogList projectId={project.id} /> : <ProjectTasks projectId={project.id} />}
+    {tab === 'milestones' ? <MilestonePanel projectId={project.id} /> : tab === 'backlog' ? <BacklogList projectId={project.id} /> : <>
+      <BacklogSummary projectId={project.id} detail />
+      <ProjectTasks projectId={project.id} />
+    </>}
   </>;
   return <><div className="nt-row nt-between"><div><h2>项目</h2><p className="nt-muted">{data.team?.name ?? '未加入团队'} · {data.projects.length} 个项目</p></div><div className="nt-row"><TeamFilter /><button onClick={() => openMilestones()}>里程碑总览</button></div></div><div className="nt-tools"><div className="nt-row"><span className="nt-muted">任务执行情况</span>{data.team && <button aria-pressed={sorting} className={sorting ? 'nt-primary' : undefined} onClick={() => setSorting(!sorting)}>{sorting ? '完成排序' : '项目排序'}</button>}{sorting && projectSort.reset}</div><PeriodSelect options={periodOptions} label="汇总日期区间" value={periodId} onChange={setPeriod} /></div><ProjectOverview periodId={periodId} sort={projectSort} sorting={sorting} /></>;
 }
@@ -73,7 +76,7 @@ function ProjectSummaryCard({ projectId, rows, projectSort }: { projectId: strin
   const hasBacklog = data.backlog.some((row) => row.projectId === projectId);
 
   return <article className="nt-project" {...projectSort.rowProps(projectId)}>
-    <ProjectHeading projectId={projectId} handle={projectSort.handle(projectId, project.name)} actions={taskSort.reset}
+    <ProjectHeading projectId={projectId} handle={projectSort.handle(projectId, project.name)} actions={<><AddBacklog projectId={projectId} />{taskSort.reset}</>}
       details={<p className="nt-muted v2-project-counts"><span>区间任务 {rows.length}</span><span>未开始 {rows.filter((row) => row.status === 'not_started').length}</span><span>进行中 {rows.filter((row) => row.status === 'in_progress').length}</span><span>已完成 {rows.filter((row) => row.status === 'completed').length}</span></p>} />
     <div className={`nt-columns ${hasBacklog ? '' : 'nt-full'}`}>
       <section className="nt-section"><SummaryTable rows={rows} sort={taskSort} /></section>
@@ -97,5 +100,5 @@ function ProjectTasks({ projectId }: { projectId: string }) {
   const rows = data.tasks.filter((task) => task.projectId === projectId && (completed ? task.status === 'completed' : task.status !== 'completed') && (periodId === 'all' || data.arrangements.some((row) => row.taskId === task.id && row.periodId === periodId))).sort((a, b) => a.priority - b.priority);
   const sort = useProjectSort(rows.map((row) => row.id), 'tasks', projectId);
   const ordered = sort.ids.flatMap((id) => rows.filter((row) => row.id === id));
-  return <div ref={sort.root}><div className="nt-tools"><div className="nt-row"><select aria-label="任务状态范围" value={completed ? 'done' : 'unfinished'} onChange={(event) => setCompleted(event.target.value === 'done')}><option value="unfinished">全部未完成</option><option value="done">已完成</option></select><PeriodSelect options={periodOptions} label="任务日期区间" value={periodId} allLabel="全部日期区间" onChange={setPeriod} /></div><div className="nt-row">{sort.reset}{project?.canCreate && <button className="nt-primary" onClick={() => modal.open(<TaskCreate projectId={projectId} {...(periodId !== 'all' ? { periodId } : {})} batch />)}>＋ 批量新增</button>}</div></div>{sort.feedback}<div className="nt-project nt-scroll" {...sort.listProps}><table className="nt-table"><thead><tr><th>任务名称</th><th>执行人</th><th>优先级</th><th>状态</th><th>日期区间 / 里程碑</th></tr></thead><tbody>{ordered.map((task) => <tr key={task.id} {...sort.rowProps(task.id)}><td>{sort.handle(task.id, task.title)}<button className="nt-link" onClick={() => modal.open(<TaskEditor task={task} />)}>{task.title}</button></td><td>{data.accounts.find((row) => row.id === task.executorId)?.displayName ?? '历史成员'}</td><td>{task.priority}</td><td><StatusBadge status={task.status} /></td><td>{data.arrangements.filter((row) => row.taskId === task.id).map((row) => { const period = data.periods.find((item) => item.id === row.periodId); return <div className="nt-date" key={row.periodId}>{period ? periodLabel(period) : '区间不存在'}</div>; })}<span className="nt-muted">{data.milestones.find((row) => row.id === task.milestoneId)?.title ?? '未关联里程碑'}</span></td></tr>)}</tbody></table>{!rows.length && <div className="nt-empty">暂无符合条件的任务</div>}</div></div>;
+  return <div ref={sort.root}><div className="nt-tools"><div className="nt-row"><select aria-label="任务状态范围" value={completed ? 'done' : 'unfinished'} onChange={(event) => setCompleted(event.target.value === 'done')}><option value="unfinished">全部未完成</option><option value="done">已完成</option></select><PeriodSelect options={periodOptions} label="任务日期区间" value={periodId} allLabel="全部日期区间" onChange={setPeriod} /></div><div className="nt-row">{sort.reset}<AddBacklog projectId={projectId} />{project?.canCreate && <button className="nt-primary" onClick={() => modal.open(<TaskCreate projectId={projectId} {...(periodId !== 'all' ? { periodId } : {})} batch />)}>＋ 批量新增</button>}</div></div>{sort.feedback}<div className="nt-project nt-scroll" {...sort.listProps}><table className="nt-table"><thead><tr><th>任务名称</th><th>执行人</th><th>优先级</th><th>状态</th><th>日期区间 / 里程碑</th></tr></thead><tbody>{ordered.map((task) => <tr key={task.id} {...sort.rowProps(task.id)}><td>{sort.handle(task.id, task.title)}<button className="nt-link" onClick={() => modal.open(<TaskEditor task={task} />)}>{task.title}</button></td><td>{data.accounts.find((row) => row.id === task.executorId)?.displayName ?? '历史成员'}</td><td>{task.priority}</td><td><StatusBadge status={task.status} /></td><td>{data.arrangements.filter((row) => row.taskId === task.id).map((row) => { const period = data.periods.find((item) => item.id === row.periodId); return <div className="nt-date" key={row.periodId}>{period ? periodLabel(period) : '区间不存在'}</div>; })}<span className="nt-muted">{data.milestones.find((row) => row.id === task.milestoneId)?.title ?? '未关联里程碑'}</span></td></tr>)}</tbody></table>{!rows.length && <div className="nt-empty">暂无符合条件的任务</div>}</div></div>;
 }

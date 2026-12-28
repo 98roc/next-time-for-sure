@@ -19,7 +19,7 @@ export const v2PeriodWindowSchema = v2PeriodWindowCountsSchema.extend({ version 
 export type V2PeriodWindow = z.infer<typeof v2PeriodWindowSchema>;
 export const v2TeamMessagesSchema = z.array(z.string().trim().max(v2TeamMessageLimits.length)).max(v2TeamMessageLimits.count).transform((messages) => messages.filter(Boolean));
 export const v2ProjectSchema = z.object({ id, teamId: id, name, version, members: z.array(z.object({ accountId: id, roles: z.array(projectRoleSchema) })), canManage: z.boolean(), canCreate: z.boolean(), canConfirmMilestone: z.boolean(), canContribute: z.boolean().optional() });
-export const v2BacklogSchema = z.object({ id, createdAt: v2InstantSchema, projectId: id, creatorId: id, title: z.string(), priority: v2PrioritySchema, version, convertedTaskId: id.nullable(), deletedAt: v2InstantSchema.nullable() });
+export const v2BacklogSchema = z.object({ id, createdAt: v2InstantSchema, projectId: id, creatorId: id, title: z.string(), priority: v2PrioritySchema, version, convertedTaskId: id.nullable(), sourceTaskId: id.nullish(), remark: v2TaskRemarkSchema.optional(), deletedAt: v2InstantSchema.nullable() });
 export type V2Backlog = z.infer<typeof v2BacklogSchema>;
 export const v2ArrangementSchema = z.object({ taskId: id, periodId: id, plannedDays: z.number().nullable(), position: z.number().int(), version, workNote: v2WorkNoteSchema.optional(), carriedFromPeriodId: id.nullable().optional(), unplanned: z.boolean().nullable().optional() });
 export type V2Arrangement = z.infer<typeof v2ArrangementSchema>;
@@ -93,6 +93,7 @@ export type V2ReportCommand = z.infer<typeof v2ReportCommandSchema>;
 export const v2ImpactIntentSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('edit_milestone'), ...milestoneEdit }).strict(),
   z.object({ action: z.literal('save_arrangements'), taskId: id, version, arrangements: v2ArrangementsInputSchema }).strict(),
+  z.object({ action: z.literal('return_to_backlog'), taskId: id, version }).strict(),
   z.object({ action: z.literal('delete_task'), taskId: id, version }).strict(),
   z.object({ action: z.literal('remove_arrangement'), taskId: id, version, periodId: id }).strict(),
   z.object({ action: z.literal('change_arrangement'), taskId: id, version, periodId: id, targetPeriodId: id }).strict(),

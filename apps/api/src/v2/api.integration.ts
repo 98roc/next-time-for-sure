@@ -1,4 +1,5 @@
 import { verifyTaskPeriods } from './task-period.integration.js';
+import { verifyBacklogReturn } from './backlog-return.integration.js';
 import { verifyTaskRemarks } from './task-remark.integration.js';
 import { verifyPlanningLabels } from './planning-labels.integration.js';
 import { verifyPeriodWindow } from './period-window.integration.js';
@@ -65,6 +66,11 @@ async function smoke(): Promise<void> {
     if (process.argv.includes('--planning-labels')) {
       stage = 'planning labels';
       await verifyPlanningLabels({ source, lead, developer, manager, outsider, projectId, periodId: period.id, nextPeriodId: next.id, call, state });
+      return;
+    }
+    if (process.argv.includes('--backlog-return')) {
+      stage = 'backlog return';
+      await verifyBacklogReturn({ source, lead, developer, manager, outsider, projectId, periodId: period.id, nextPeriodId: next.id, call, state });
       return;
     }
     if (process.argv.includes('--task-remark')) {

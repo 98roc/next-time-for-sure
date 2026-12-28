@@ -97,9 +97,11 @@ export type V2PlanningChange = z.infer<typeof v2PlanningChangeSchema>;
 /** 每次变更保存业务快照和实际操作者；migration 事件仅说明已知基线，不补造过去。 */
 export const v2TaskEventSchema = z.object({
   id: v2IdSchema, taskId: v2IdSchema, sequence: v2VersionSchema, actorId: v2IdSchema.nullable(),
-  occurredAt: v2InstantSchema, action: z.enum(['created', 'updated', 'status_changed', 'deleted', 'migrated', 'completion_corrected', 'arrangement_carried']),
+  occurredAt: v2InstantSchema, action: z.enum(['created', 'updated', 'status_changed', 'deleted', 'returned_to_backlog', 'migrated', 'completion_corrected', 'arrangement_carried']),
   beforeStatus: v2StatusSchema.nullable(), snapshot: v2TaskSchema,
   fromBacklog: z.boolean().optional(),
+  /** 退回后重新安排时，可追溯上一次正式任务的历史。 */
+  sourceTaskId: v2IdSchema.optional(),
   planningChanges: z.array(v2PlanningChangeSchema).optional(),
   projectName: z.string().nullable().optional(),
   executorName: z.string().nullable().default(null), actorName: z.string().nullable().default(null),
@@ -136,6 +138,7 @@ export const v2TaskCommandSchema = z.discriminatedUnion('action', [
   z.object({ ...command, ...existing, action: z.literal('set_status'), status: v2StatusSchema, categoryId: v2IdSchema.optional(), completion: v2CompletionSchema.optional() }).strict(),
   z.object({ ...command, ...existing, action: z.literal('update_project'), title, executorId: v2IdSchema, priority: v2PrioritySchema, milestoneId: v2IdSchema.nullable(), milestoneConfirmation: z.string().regex(/^[a-f0-9]{64}$/u).optional() }).strict(),
   z.object({ ...command, ...existing, action: z.literal('update_private'), title, priority: v2PrioritySchema }).strict(),
+  z.object({ ...command, ...existing, action: z.literal('return_to_backlog'), confirmation: z.string().length(64) }).strict(),
   z.object({ ...command, ...existing, action: z.literal('delete'), confirmation: z.string().length(64) }).strict(),
   z.object({ ...command, ...existing, action: z.literal('add_arrangement'), periodId: v2IdSchema, plannedDays: v2RequiredPlannedDaysSchema, workNote: v2WorkNoteSchema.optional(), unplanned: z.boolean().optional() }).strict(),
   z.object({ ...command, ...existing, action: z.literal('change_arrangement'), periodId: v2IdSchema, targetPeriodId: v2IdSchema, plannedDays: v2RequiredPlannedDaysSchema, workNote: v2WorkNoteSchema.optional(), unplanned: z.boolean().optional(), confirmation: z.string().length(64) }).strict(),

@@ -1,0 +1,30 @@
+#nt-project .v2-backlog-preview {
+  margin-top:16px; padding:10px 16px 4px; background:var(--v2-bg);
+  border:1px solid var(--v2-line); border-radius:10px;
+}
+#nt-project .v2-backlog-preview .v2-backlog-rows { max-height:172px; overflow:auto; }
+:is(#nt-project,#ntfs-weekly-demo) .v2-backlog-rows .nt-backlog { align-items:center; padding:5px 0; gap:8px; }
+:is(#nt-project,#ntfs-weekly-demo) .v2-backlog-rows .v2-backlog-title { flex:1; min-width:0; text-align:left; overflow-wrap:anywhere; }
+:is(#nt-project,#ntfs-weekly-demo) .v2-backlog-rows .nt-prio { font-variant-numeric:tabular-nums; }
+:is(#nt-project,#ntfs-weekly-demo) .nt-link.v2-convert { flex:none; white-space:nowrap; color:var(--v2-accent); font-size:13px; }
+
+#ntfs-weekly-demo .v2-weekly-backlog .v2-content { padding:12px 16px 16px; }
+#ntfs-weekly-demo .v2-weekly-backlog .v2-section-heading:empty { display:none; }
+#ntfs-weekly-demo .v2-weekly-backlog .v2-section-heading { justify-content:flex-end; }
+#ntfs-weekly-demo .v2-weekly-backlog .v2-section-heading .w-button { margin-right:auto; }
+#ntfs-weekly-demo .v2-weekly-backlog .v2-dialog-subtitle { overflow-wrap:anywhere; }
+#ntfs-weekly-demo .v2-backlog-rows .nt-backlog { display:flex; border-bottom:1px solid var(--v2-line); }
+#ntfs-weekly-demo .v2-backlog-rows .nt-backlog:last-child { border-bottom:0; }
+#ntfs-weekly-demo .v2-backlog-rows .nt-prio { font-size:12px; color:var(--v2-muted); }
+#ntfs-weekly-demo :is(.v2-backlog-title,.v2-convert) {
+  border:none; background:transparent; color:var(--v2-text); padding:0 4px; cursor:pointer;
+}
+#ntfs-weekly-demo .w-plan-actions .w-open-backlog {
+  color:var(--v2-accent); border-color:color-mix(in srgb,var(--v2-accent) 32%,var(--v2-line));
+}
+#ntfs-weekly-demo .w-plan-actions .w-open-backlog:hover { border-color:var(--v2-accent); }
+#ntfs-weekly-demo .w-open-backlog span {
+  min-width:18px; padding:0 5px; background:var(--v2-selected); color:var(--v2-accent);
+  line-height:18px; font-size:12px; font-variant-numeric:tabular-nums; border-radius:10px;
+}
+#ntfs-weekly-demo :is(.v2-backlog-title,.v2-convert):hover { color:var(--v2-accent); text-decoration:underline; }

@@ -80,6 +80,7 @@ export async function mutateTask(manager: EntityManager, context: V2Context, com
   }
   if (!task || task.deletedAt) throw new NotFoundException('任务已删除或不存在。');
   const now = new Date().toISOString();
+  let backlogId: string | undefined;
   let next: V2Task = { ...task, version: task.version + 1, updatedAt: now };
   const planningChanges: V2PlanningChange[] = [];
   switch (command.action) {
@@ -108,9 +109,24 @@ export async function mutateTask(manager: EntityManager, context: V2Context, com
       if (next.executorId !== task.executorId) await personal.place(next, task);
       break;
     }
+    case 'return_to_backlog':
     case 'delete': {
+      // 退回创建独立待建。旧任务退出有效列表，但原执行人仍属于历史快照。
+      if (command.action === 'return_to_backlog') {
+        if (task.kind !== 'project' || !task.projectId || task.status !== 'not_started') throw new ConflictException('只能退回当前未开始的项目任务。');
+        backlogId = randomUUID();
+        await new V2ProjectRepository(manager).createBacklog({
+          id: backlogId, projectId: task.projectId, creatorId: task.creatorId, sourceTaskId: task.id,
+          title: task.title, priority: task.priority, createdAt: now, version: 0, convertedTaskId: null, deletedAt: null,
+        });
+        next.milestoneId = null;
+      }
+
+      // 只关闭当前排期片段；后续任务更新统一清除提醒，不撤销已结束区间的事实。
       for (const row of await tasks.arrangements([task.id])) await tasks.removeArrangement(task.id, row.periodId, now);
-      await personal.removeTask(task); next = { ...next, deletedAt: now }; break;
+      await personal.removeTask(task);
+      next.deletedAt = now;
+      break;
     }
     case 'add_arrangement':
     case 'change_arrangement':
@@ -142,8 +158,11 @@ export async function mutateTask(manager: EntityManager, context: V2Context, com
     }
   }
   await reconcileCompletion(manager, task, next, now);
-  await tasks.update(task, next, context.actor.id, command.action === 'set_status' && task.status !== next.status ? 'status_changed' : (task.completedAt !== next.completedAt || task.startedAt !== next.startedAt) ? 'completion_corrected' : command.action === 'delete' ? 'deleted' : 'updated', planningChanges);
+  const event = backlogId ? 'returned_to_backlog' : command.action === 'delete' ? 'deleted'
+    : task.status !== next.status ? 'status_changed'
+    : task.completedAt !== next.completedAt || task.startedAt !== next.startedAt ? 'completion_corrected' : 'updated';
+  await tasks.update(task, next, context.actor.id, event, planningChanges);
   if (planningChanges.some((row) => row.after)) await notifyTask(manager, context, next, 'planning', planningChanges.filter((row) => row.after).map((row) => row.periodId));
   if (task.status !== 'completed' && next.status === 'completed') await notifyTask(manager, context, next, 'completed');
-  return [task.id];
+  return [backlogId ?? task.id];
 }

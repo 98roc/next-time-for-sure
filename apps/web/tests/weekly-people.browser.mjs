@@ -129,11 +129,17 @@ try {
   await page.getByRole('button', { name: '人员排序', exact: true }).click();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   await page.screenshot({ path: evidence + '/mobile.png' });
-  w.teamLeader = false; await page.reload(); await openPeople();
-  assert.equal(await page.getByRole('button', { name: '人员排序', exact: true }).count(), 0);
-  assert.equal(await list.locator(':scope > .w-person-slot > section > .w-person-head button:enabled').count(), 0);
+  // 只读项目仍可调整本人顺序，但不出现新增、排期或待建转换入口。
+  w.teamLeader = false;
+  for (const project of w.projects) Object.assign(project, { canManage: false, canCreate: false, canContribute: false });
+  await page.reload(); await openPeople();
+  assert.ok(await page.getByRole('button', { name: '人员排序', exact: true }).isEnabled());
+  assert.equal(await list.locator(':scope > .w-person-slot > section > .w-person-head button:enabled').count(), pair.length);
   await page.getByRole('button', { name: '按项目', exact: true }).click();
-  assert.equal(await page.getByRole('button', { name: '项目排序', exact: true }).count(), 0);
+  assert.ok(await page.getByRole('button', { name: '项目排序', exact: true }).isEnabled());
+  await page.locator('.w-open-backlog').first().click();
+  await page.locator('.v2-weekly-backlog').waitFor();
+  assert.equal(await page.getByRole('button', { name: /批量新增|新增待建任务|转为任务/ }).count(), 0);
   assert.deepEqual(errors, []);
   console.log('Weekly people browser passed: pointer/keyboard, cancel, rollback, persistence, reset, filter, read-only and 390px layout.');
 } finally {

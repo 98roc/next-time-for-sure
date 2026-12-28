@@ -83,6 +83,7 @@ export class V2WorkspaceService {
         if (task && 'version' in command) requireVersion(task.version, command.version);
         const today = shanghaiDate(new Date().toISOString());
         if (command.action === 'update_project' && task?.milestoneId && task.milestoneId !== command.milestoneId) await requireConfirmation(manager, context, { action: 'unlink_milestone', taskId: task.id, version: command.version }, command.milestoneConfirmation ?? '', today);
+        if (command.action === 'return_to_backlog') await requireConfirmation(manager, context, { action: command.action, taskId: command.taskId, version: command.version }, command.confirmation, today);
         if (command.action === 'delete') await requireConfirmation(manager, context, { action: 'delete_task', taskId: command.taskId, version: command.version }, command.confirmation, today);
         if (command.action === 'remove_arrangement') await requireConfirmation(manager, context, { action: command.action, taskId: command.taskId, version: command.version, periodId: command.periodId }, command.confirmation, today);
         if (command.action === 'change_arrangement') await requireConfirmation(manager, context, { action: command.action, taskId: command.taskId, version: command.version, periodId: command.periodId, targetPeriodId: command.targetPeriodId }, command.confirmation, today);

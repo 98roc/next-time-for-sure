@@ -31,7 +31,10 @@ export async function previewImpact(manager: EntityManager, context: V2Context, 
     const periods = task.teamId ? await planning.periods(task.teamId) : [];
     title = task.title; facts = { task, rows, periods };
     if (task.deletedAt) blockers.push('任务已删除');
-    if (intent.action === 'delete_task') details.push('删除整条任务及所有当前区间安排；历史事件和人工文字保留。', ...rows.map((row) => { const period = periods.find((entry) => entry.id === row.periodId); return period ? `${period.startOn}—${period.endOn}` : row.periodId; }));
+    if (intent.action === 'return_to_backlog') {
+      if (task.status !== 'not_started') blockers.push('只能退回当前未开始的项目任务。');
+      details.push(`解除执行人、${rows.length} 条排期、里程碑关联和提醒。`, '保留名称、优先级、备注和原任务历史。重新安排时会生成新任务。');
+    } else if (intent.action === 'delete_task') details.push('删除整条任务及所有当前区间安排；历史事件和人工文字保留。', ...rows.map((row) => { const period = periods.find((entry) => entry.id === row.periodId); return period ? `${period.startOn}—${period.endOn}` : row.periodId; }));
     else if (intent.action === 'unlink_milestone') { details.push('只解除里程碑关联，保留任务、执行人、日期区间和状态。'); if (!task.milestoneId) blockers.push('当前任务没有关联里程碑'); }
     else if (intent.action === 'save_arrangements') {
       if (intent.arrangements.some((row) => !periods.some((period) => period.id === row.periodId))) blockers.push('目标区间不存在');

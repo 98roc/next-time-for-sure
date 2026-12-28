@@ -4,6 +4,7 @@ import { createOperationId } from '../identity/operation-id';
 import { useWorkspace } from './workspace';
 import { useModal } from './modal';
 import { Feedback, periodLabel, priorityLabels, PlanningBadge, StatusBadge } from './controls';
+import { WeeklyBacklog } from './backlog';
 import { TaskCreate } from './task-create';
 import { TaskEditor, TaskHistory } from './task-editor';
 import { usePointerSort } from './drag';
@@ -22,6 +23,8 @@ export function WeeklyGroups({ state, filter, view, sorting, initialExpanded, on
   const [expandedEmpty, setExpandedEmpty] = useState<Set<string>>(() => initialExpanded ?? new Set());
   const entry = (anchor: string) => ({ anchor, save: (link: HTMLAnchorElement) => onProjectOpen(link, expandedEmpty) });
   const rows = buildWeeklyRows(data, state), projectIds = action.ordered('projects', state.projectOrder.ids, (id) => id).filter((id) => filter === 'all' || id === filter);
+  const backlogCounts = new Map<string, number>();
+  for (const row of data.backlog) backlogCounts.set(row.projectId, (backlogCounts.get(row.projectId) ?? 0) + 1);
   const visiblePeople = [...new Set([...rows.summary, ...rows.plan].filter((row) => projectIds.includes(row.projectId)).map((row) => row.executorId ?? 'unknown'))];
   const people = action.ordered('people', [...state.peopleOrder.ids.filter((id) => visiblePeople.includes(id)), ...visiblePeople.filter((id) => !state.peopleOrder.ids.includes(id))], (id) => id);
   function scope(side: 'summary' | 'plan', projectId: string, person?: string) { return `${side}|${projectId}|${person ?? ''}`; }
@@ -63,18 +66,37 @@ export function WeeklyGroups({ state, filter, view, sorting, initialExpanded, on
   }
   function taskList(side: 'summary' | 'plan', projectId: string, person?: string) {
     const selected = ordered(side, projectId, person), key = scope(side, projectId, person), allowed = data.projects.some((row) => row.id === projectId) && person !== 'unknown';
-    return <><div className="w-task-list" data-sort-scope={key}>{selected.map((row) => <div key={row.id}><div className="w-task-row" data-sort-id={row.id}>{handle(row.id, key, row.title, allowed)}<div className="w-task-info"><button className="w-task-title" onClick={() => { const task = data.tasks.find((item) => item.id === row.id); modal.open(task ? <TaskEditor task={task} /> : <TaskHistory taskId={row.id} />); }}>{row.title}</button><div className="w-task-meta"><StatusBadge status={row.status} />{row.carriedFromPeriodId && <span>上期未完成</span>}{row.planning === 'unplanned' && <PlanningBadge>计划外</PlanningBadge>}{row.planning === 'unknown' && <PlanningBadge>计划性不可还原</PlanningBadge>}{side === 'summary' ? row.incomplete && <span>早期历史不完整</span> : <span title={`优先级 ${row.priority ?? 3}`}>{priorityLabels[(row.priority ?? 3) - 1]}</span>}</div>{row.workNote && <p className="v2-period-work-note">{row.workNote}</p>}</div>{person === undefined && <span className="w-task-person">{row.executorName}</span>}{side === 'plan' && <span className="w-task-days">{row.days === null ? '未估算' : `${row.days} 天`}</span>}</div></div>)}{!selected.length && <div className="w-empty">{side === 'summary' ? '该区间暂无任务记录' : '暂无安排，可批量新增任务'}</div>}</div></>;
+    return <><div className="w-task-list" data-sort-scope={key}>{selected.map((row) => <div key={row.id}><div className="w-task-row" data-sort-id={row.id}>{handle(row.id, key, row.title, allowed)}<div className="w-task-info"><button className="w-task-title" onClick={() => { const task = data.tasks.find((item) => item.id === row.id); modal.open(task ? <TaskEditor task={task} /> : <TaskHistory taskId={row.id} />); }}>{row.title}</button><div className="w-task-meta"><StatusBadge status={row.status} />{row.carriedFromPeriodId && <span>上期未完成</span>}{row.planning === 'unplanned' && <PlanningBadge>计划外</PlanningBadge>}{row.planning === 'unknown' && <PlanningBadge>计划性不可还原</PlanningBadge>}{side === 'summary' ? row.incomplete && <span>早期历史不完整</span> : <span title={`优先级 ${row.priority ?? 3}`}>{priorityLabels[(row.priority ?? 3) - 1]}</span>}</div>{row.workNote && <p className="v2-period-work-note">{row.workNote}</p>}</div>{person === undefined && <span className="w-task-person">{row.executorName}</span>}{side === 'plan' && <span className="w-task-days">{row.days === null ? '未估算' : `${row.days} 天`}</span>}</div></div>)}{!selected.length && <div className="w-empty">{side === 'summary' ? '该区间暂无任务记录' : '暂无安排'}</div>}</div></>;
   }
-  /** 空项目行和展开后的计划栏共用入口，仅在具备创建权限时显示，普通研发人员仍可批量创建本人任务。 */
+  /** 周计划只显示正式安排；待建入口在折叠项目中也可用，查看和创建权限分开。 */
   function planActions(projectId: string) {
     const project = data.projects.find((row) => row.id === projectId);
-    return project?.canCreate && <div className="w-plan-actions"><button className="w-button primary" onClick={() => modal.open(<TaskCreate projectId={projectId} periodId={state.planPeriod.id} batch />)}>＋ 批量新增</button></div>;
+    const count = backlogCounts.get(projectId) ?? 0;
+    if (!project || (!count && !project.canCreate && project.canContribute === false)) return null;
+    return <div className="w-plan-actions">
+      {project.canCreate && <button className="w-button primary" onClick={() => modal.open(<TaskCreate projectId={projectId} periodId={state.planPeriod.id} batch />)}>＋ 批量新增</button>}
+      <button className="w-button w-open-backlog" onClick={() => modal.open(<WeeklyBacklog projectId={projectId} planPeriodId={state.planPeriod.id} />)}>
+        待建任务<span>{count}</span>
+      </button>
+    </div>;
   }
+
   function column(side: 'summary' | 'plan', projectId: string) {
     const selected = ordered(side, projectId);
-    return <div className="w-column"><span className="w-column-date">{side === 'summary' ? '总结' : '安排'} · {periodLabel(side === 'summary' ? state.summaryPeriod : state.planPeriod)}</span><div className="w-column-head"><div className="w-column-heading"><h3>{side === 'summary' ? '任务完成情况' : '任务安排'}</h3>{side === 'plan' && planActions(projectId)}</div><div className="w-row"><span className="w-small w-muted">{side === 'summary' ? `${selected.length} 项 · 已完成 ${selected.filter((row) => row.status === 'completed').length}` : estimates(selected)}</span>{resetMenu(side, projectId)}</div></div>{taskList(side, projectId)}</div>;
+    const plan = side === 'plan';
+    return <div className="w-column">
+      <span className="w-column-date">{plan ? '安排' : '总结'} · {periodLabel(plan ? state.planPeriod : state.summaryPeriod)}</span>
+      <div className="w-column-head">
+        <div className="w-column-heading"><h3>{plan ? '任务安排' : '任务完成情况'}</h3>{plan && planActions(projectId)}</div>
+        <div className="w-row">
+          <span className="w-small w-muted">{plan ? estimates(selected) : `${selected.length} 项 · 已完成 ${selected.filter((row) => row.status === 'completed').length}`}</span>
+          {resetMenu(side, projectId)}
+        </div>
+      </div>
+      {taskList(side, projectId)}
+    </div>;
   }
-  /** 无任务项目保留安排入口；新增后自动展开，不让旧折叠状态隐藏任务。 */
+  /** 未排期项目保留快捷入口，转为正式安排后自动展开。 */
   function projectGroup(id: string) {
     const project = data.projects.find((row) => row.id === id);
     if (!project) return null;

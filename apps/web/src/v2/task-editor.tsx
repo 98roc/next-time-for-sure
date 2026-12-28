@@ -82,7 +82,15 @@ export function TaskEditor({ task }: { task: V2Task }) {
     if (intents.length) modal.push(<Confirmations intents={intents} label="确认保存修改" onConfirm={(values) => save(Object.fromEntries(intents.map((intent, index) => [intent.action === 'unlink_milestone' ? 'milestone' : 'arrangement', values[index]])))} onDone={modal.finish} />);
     else void action.act(async () => { await save(); modal.finish(); });
   }
-  function remove() { modal.push(<Confirmation intent={{ action: 'delete_task', taskId: task.id, version: task.version }} label="删除任务" danger onConfirm={(confirmation) => run('tasks', { action: 'delete', taskId: task.id, version: task.version, operationId: createOperationId(), confirmation })} onDone={modal.finish} />); }
+  // 退回以已保存版本为准，不把未保存的编辑混入状态转换。
+  function leaveTask(action: 'return_to_backlog' | 'delete') {
+    const target = { taskId: task.id, version: task.version };
+    const returning = action === 'return_to_backlog';
+    modal.push(<Confirmation intent={{ ...target, action: returning ? action : 'delete_task' }}
+      label={returning ? '退回待建' : '删除任务'} danger={!returning}
+      onConfirm={(confirmation) => run('tasks', { ...target, action, operationId: createOperationId(), confirmation })}
+      onDone={() => { modal.finish(); if (returning) notify('已退回待建任务'); }} />);
+  }
   const statusFields = <><Field label="当前执行状态">{canStatus ? <select value={status} onChange={(event) => { const next = v2StatusSchema.parse(event.target.value); changeStatus(next); if (self && next !== status) setCategoryId(data.categories.find((row) => row.status === next && row.isDefault)?.id ?? ''); }}>{v2StatusSchema.options.map((value) => <option key={value} value={value}>{v2StatusLabels[value]}</option>)}</select> : <StatusBadge status={task.status} />}</Field>
     {self && draft.executorId === user.id && <Field label="个人分类"><select value={categoryId} onChange={(event) => { const row = data.categories.find((item) => item.id === event.target.value); if (row) { setCategoryId(row.id); changeStatus(row.status); } }}>{data.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></Field>}</>;
   const reminderExecutor = task.kind === 'private' ? user.displayName : data.accounts.find((account) => account.id === draft.executorId && !account.disabled)?.displayName;
@@ -93,7 +101,10 @@ export function TaskEditor({ task }: { task: V2Task }) {
     : status !== 'completed' && nextReminder !== null && draft.executorId !== task.executorId && reminderExecutor
       ? `保存后，后续提醒将发给${reminderExecutor}。` : undefined;
   return <ModalPage title={canStatus ? '编辑任务' : '任务详情'} className="v2-task-editor" wide={task.kind === 'project'} busy={action.busy} dirty={dirty} actions={<>
-    {canDelete && <button className="v2-danger" disabled={action.busy || stale} onClick={remove}>删除任务</button>}
+    {canDelete && <button className="v2-danger" disabled={action.busy || stale} onClick={() => leaveTask('delete')}>删除任务</button>}
+    {canDelete && task.kind === 'project' && task.status === 'not_started' && <button
+      disabled={action.busy || stale || dirty} title={dirty ? '请先保存修改或重新打开任务' : undefined}
+      onClick={() => leaveTask('return_to_backlog')}>退回待建</button>}
     {canStatus && <button className="nt-primary" type="submit" form={formId} disabled={action.busy || stale || !dirty}>保存</button>}
   </>}>
     <WorkspaceRefreshNotice />
@@ -114,5 +125,9 @@ export function TaskEditor({ task }: { task: V2Task }) {
 /** 不可变事件显示当时结果及实际操作者，不拿现值回填历史。 */
 export function TaskHistory({ taskId }: { taskId: string }) {
   const query = useQuery({ queryKey: ['v2', 'history', taskId], queryFn: () => readHistory(taskId) });
-  return <ModalPage title="任务历史">{query.isPending ? <p>正在读取…</p> : query.error ? <Feedback error={query.error.message} /> : <ol className="v2-history">{query.data?.slice().reverse().map((event) => <li key={event.id}><strong>{event.snapshot.title}</strong><p>{new Date(event.occurredAt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })} · {event.actorId === null ? '系统' : event.actorName ?? '历史操作者'} · {event.action === 'arrangement_carried' ? '上期未完成，自动追加排期' : event.action === 'completion_corrected' ? '修正开始完成时间' : event.action === 'migrated' ? '迁移保留，早期事实可能不完整' : event.action === 'deleted' ? '删除任务' : v2StatusLabels[event.snapshot.status]}</p>{event.snapshot.startedAt && <p>开始时间：{new Date(event.snapshot.startedAt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })}</p>}{event.snapshot.completedAt && <p>完成时间：{new Date(event.snapshot.completedAt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })}</p>}{event.planningChanges?.map((change) => <p key={change.periodId}>{change.startOn} ～ {change.endOn}：{change.before === null ? '未确认' : change.before ? '计划外' : '未标记'} → {change.after ? '计划外' : '未标记'}</p>)}<small>执行人：{event.executorName ?? '历史姓名不可还原'}</small>{event.snapshot.kind === 'project' && (event.snapshot.actualDays != null || event.snapshot.aiContribution != null) && <p>累计实际投入：{event.snapshot.actualDays ?? '未填写'} 人天 · AI贡献率：{event.snapshot.aiContribution ? v2AiContributionLabels[event.snapshot.aiContribution] : '未填写'}</p>}</li>)}</ol>}</ModalPage>;
+  const modal = useModal();
+  const source = query.data?.[0]?.sourceTaskId;
+  return <ModalPage title="任务历史">
+    {source && <button className="nt-link" onClick={() => modal.push(<TaskHistory taskId={source} />)}>查看原任务历史</button>}
+    {query.isPending ? <p>正在读取…</p> : query.error ? <Feedback error={query.error.message} /> : <ol className="v2-history">{query.data?.slice().reverse().map((event) => <li key={event.id}><strong>{event.snapshot.title}</strong><p>{new Date(event.occurredAt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })} · {event.actorId === null ? '系统' : event.actorName ?? '历史操作者'} · {event.action === 'arrangement_carried' ? '上期未完成，自动追加排期' : event.action === 'completion_corrected' ? '修正开始完成时间' : event.action === 'migrated' ? '迁移保留，早期事实可能不完整' : event.action === 'returned_to_backlog' ? '退回待建' : event.action === 'deleted' ? '删除任务' : v2StatusLabels[event.snapshot.status]}</p>{event.snapshot.startedAt && <p>开始时间：{new Date(event.snapshot.startedAt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })}</p>}{event.snapshot.completedAt && <p>完成时间：{new Date(event.snapshot.completedAt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })}</p>}{event.planningChanges?.map((change) => <p key={change.periodId}>{change.startOn} ～ {change.endOn}：{change.before === null ? '未确认' : change.before ? '计划外' : '未标记'} → {change.after ? '计划外' : '未标记'}</p>)}<small>执行人：{event.executorName ?? '历史姓名不可还原'}</small>{event.snapshot.kind === 'project' && (event.snapshot.actualDays != null || event.snapshot.aiContribution != null) && <p>累计实际投入：{event.snapshot.actualDays ?? '未填写'} 人天 · AI贡献率：{event.snapshot.aiContribution ? v2AiContributionLabels[event.snapshot.aiContribution] : '未填写'}</p>}</li>)}</ol>}</ModalPage>;
 }

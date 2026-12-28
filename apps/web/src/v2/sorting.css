@@ -30,13 +30,12 @@
 #nt-project .nt-project-head { gap:10px; padding-block:12px; }
 #ntfs-weekly-demo .w-periods>.w-field { display:flex; align-items:center; gap:12px; padding:10px 14px; font-size:12px; white-space:nowrap; }
 #ntfs-weekly-demo .w-periods>.w-field select { flex:1; min-width:0; }
-#ntfs-weekly-demo .w-column-head { flex-wrap:wrap; gap:8px; margin-bottom:8px; }
+#ntfs-weekly-demo .w-column-head { flex-wrap:wrap; gap:8px; min-height:36px; margin-bottom:8px; }
 #ntfs-weekly-demo .w-task-row { align-items:center; padding:9px 0; }
 #ntfs-weekly-demo .w-task-info { display:flex; align-items:center; flex-wrap:wrap; column-gap:10px; row-gap:3px; }
 #ntfs-weekly-demo .w-task-meta { margin:0; }
 #ntfs-weekly-demo .w-task-title { min-width:0; overflow-wrap:anywhere; }
 #ntfs-weekly-demo .w-task-person,#ntfs-weekly-demo .w-task-days { padding-top:0; }
-#ntfs-weekly-demo .w-plan-actions { margin:0 0 8px; }
 #ntfs-weekly-demo .v2-report-dialog.w-report { margin:0; padding:0; border:0; background:transparent; }
 .v2-scope .v2-report-meta { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; color:var(--v2-muted); font-size:12px; }
 #ntfs-weekly-demo .v2-report-dialog textarea { width:100%; min-height:45vh; padding:14px; border:1px solid var(--v2-line); border-radius:8px; color:var(--v2-text); background:var(--v2-canvas); font:14px/1.8 'Segoe UI','Microsoft YaHei',sans-serif; resize:vertical; }
