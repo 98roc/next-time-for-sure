@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
 import type { V2PlanningCommand, V2ReportCommand } from '@ntfs/contracts';
-import { checkRule, requireProject, requireVersion, type V2Context } from './context.js';
+import { checkRule, requireActiveProject, requireVersion, type V2Context } from './context.js';
 import { V2ViewOrderRepository } from './view-order.repository.js';
 import { V2PlanningRepository } from './planning.repository.js';
 import { shiftDate } from './calendar.js';
@@ -17,7 +17,7 @@ import { weeklyPeopleIds } from './weekly-people.js';
 export function authorizePlanning(context: V2Context, command: V2PlanningCommand): void {
   if (!context.teamId) throw new ForbiddenException('请先加入团队。');
   if (command.action === 'reorder_tasks' || command.action === 'reorder_project_items') {
-    requireProject(context, command.projectId);
+    requireActiveProject(context, command.projectId);
   } else if ((command.action === 'change_periods' || command.action === 'set_period_window') && !context.teamLeader) throw new ForbiddenException('仅团队负责人可以维护日期与展示范围。');
 }
 
@@ -55,7 +55,10 @@ export async function mutatePlanning(manager: EntityManager, context: V2Context,
       if (!periods.some((row) => row.id === command.periodId)) throw new ConflictException('日期区间不存在。');
     }
     ids = context.organization.projects.filter((project) => project.teamId === teamId).map((project) => project.id);
-    allowed = context.projects.filter((project) => project.teamId === teamId).map((project) => project.id); requested = command.projectIds;
+    // 汇总页仅排序进行中项目，周报还可能包含本次区间内的归档历史。
+    allowed = context.projects.filter((project) => project.teamId === teamId &&
+      (!project.archivedOn || (command.page !== 'projects' && command.projectIds.includes(project.id)))).map((project) => project.id);
+    requested = command.projectIds;
   } else if (command.action === 'reorder_people') {
     scope = 'weekly:people';
     ids = await weeklyPeopleIds(manager, context);

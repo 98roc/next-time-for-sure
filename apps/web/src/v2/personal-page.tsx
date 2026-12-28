@@ -27,7 +27,9 @@ export function PersonalPageV2() {
   const board = usePersonalBoard(), completed = useCompletedFilter(), busy = action.busy || completed.busy || Boolean(board.pending) || board.drag.active;
   const periodFilter = usePersonalPeriodFilter();
   const [search, setSearch] = useState(''), [source, setSource] = useState('all');
-  const own = data.tasks.filter((task) => task.executorId === user.id).map((task) => {
+  const active = data.projects.filter((row) => !row.archivedOn);
+  const projectIds = new Set(active.map((row) => row.id));
+  const own = data.tasks.filter((task) => task.executorId === user.id && (task.kind === 'private' || projectIds.has(task.projectId))).map((task) => {
     if (board.pending?.kind !== 'task' || board.pending.id !== task.id) return task;
     const category = board.categories.find((row) => row.id === board.pending?.scope);
     return category ? { ...task, status: category.status, completedAt: category.status === 'completed' && task.status !== 'completed' ? new Date().toISOString() : task.completedAt } : task;
@@ -52,7 +54,7 @@ export function PersonalPageV2() {
   const visibleCount = columns.reduce((total, column) => total + column.tasks.length, 0);
   return <>
     <header className="mw-heading"><PersonalWelcome name={user.displayName} messages={data.teamMessages} /><div className="mw-actions"><button className="mw-quiet" onClick={() => modal.open(<DailyReport />)}><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.2"><path d="M4 2h6l3 3v9H3V2Z" /><path d="M9 2v4h4M5 9h6M5 12h4" /></svg>我的日报</button><button className="mw-quiet" onClick={() => modal.open(<CategoryForm />)}>＋ 新增分类</button><button className="mw-primary" onClick={() => modal.open(<TaskCreate personal />)}>＋ 新建任务</button></div></header>
-    <div className="mw-toolbar"><label className="mw-search">⌕<input aria-label="搜索任务" placeholder="搜索任务名称" value={search} onChange={(event) => setSearch(event.target.value)} /></label><select aria-label="筛选任务来源" value={source} onChange={(event) => setSource(event.target.value)}><option value="all">全部项目与个人任务</option><option value="private">仅个人任务</option>{data.projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select><button disabled={busy} onClick={() => { void action.act(() => run('personal', { action: 'reset_order', operationId: createOperationId(), version: data.personalVersion })); }}>恢复默认排序</button></div>
+    <div className="mw-toolbar"><label className="mw-search">⌕<input aria-label="搜索任务" placeholder="搜索任务名称" value={search} onChange={(event) => setSearch(event.target.value)} /></label><select aria-label="筛选任务来源" value={source} onChange={(event) => setSource(event.target.value)}><option value="all">全部项目与个人任务</option><option value="private">仅个人任务</option>{active.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select><button disabled={busy} onClick={() => { void action.act(() => run('personal', { action: 'reset_order', operationId: createOperationId(), version: data.personalVersion })); }}>恢复默认排序</button></div>
     <Feedback error={action.error || completed.error || board.error} /><div className="mw-board-meta"><span>{visibleCount} 项任务</span><span role="status">{board.pending ? '正在保存…' : ''}</span></div>
     <div className="mw-board" ref={board.root} aria-label="任务分类看板" aria-busy={Boolean(board.pending)}>{columns.map(({ category, periodId, tasks }, categoryIndex) => {
       return <section key={category.id} className="mw-column" data-category-id={category.id} data-task-scope={category.id} data-status={category.status === 'in_progress' ? 'doing' : category.status === 'completed' ? 'done' : 'todo'}>

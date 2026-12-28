@@ -59,20 +59,20 @@ export function WeeklyGroups({ state, filter, view, sorting, initialExpanded, on
     return <button className={compact ? 'w-project-sort-handle' : 'w-drag'} aria-label={`拖动排序：${title}；也可用上下方向键`} title="排序仅影响本人" disabled={!allowed} aria-disabled={!allowed || action.busy} onPointerDown={(event) => { if (allowed && !action.busy) drag.start(event, id, key); }} onKeyDown={(event) => { if (!['ArrowUp', 'ArrowDown'].includes(event.key)) return; event.preventDefault(); if (!allowed || action.busy) return; const ids = orderIds(key), index = ids.indexOf(id); if (event.key === 'ArrowUp' && index > 0) move(id, key, ids[index - 1] ?? null); else if (event.key === 'ArrowDown' && index < ids.length - 1) move(id, key, ids[index + 2] ?? null); }}>⠿{compact && <><span>{title}</span></>}</button>;
   }
   function resetMenu(side: 'summary' | 'plan', projectId: string, person?: string) {
-    const allowed = data.projects.some((row) => row.id === projectId) && person !== 'unknown';
+    const allowed = data.projects.some((row) => row.id === projectId && !row.archivedOn) && person !== 'unknown';
     const periodId = side === 'summary' ? state.summaryPeriod.id : state.planPeriod.id;
     const order = state.taskOrders.find((row) => row.projectId === projectId && row.periodId === periodId);
     return allowed && (ordered(side, projectId, person).length > 1 || order?.manual) && <OrderMenu label={`${side === 'summary' ? '总结' : '计划'}任务排序选项`} scope="本人视图中本项目整个日期区间，包含其他人员" disabled={action.busy || !order?.manual} onReset={() => reset(side, projectId)} />;
   }
   function taskList(side: 'summary' | 'plan', projectId: string, person?: string) {
-    const selected = ordered(side, projectId, person), key = scope(side, projectId, person), allowed = data.projects.some((row) => row.id === projectId) && person !== 'unknown';
+    const selected = ordered(side, projectId, person), key = scope(side, projectId, person), allowed = data.projects.some((row) => row.id === projectId && !row.archivedOn) && person !== 'unknown';
     return <><div className="w-task-list" data-sort-scope={key}>{selected.map((row) => <div key={row.id}><div className="w-task-row" data-sort-id={row.id}>{handle(row.id, key, row.title, allowed)}<div className="w-task-info"><button className="w-task-title" onClick={() => { const task = data.tasks.find((item) => item.id === row.id); modal.open(task ? <TaskEditor task={task} /> : <TaskHistory taskId={row.id} />); }}>{row.title}</button><div className="w-task-meta"><StatusBadge status={row.status} />{row.carriedFromPeriodId && <span>上期未完成</span>}{row.planning === 'unplanned' && <PlanningBadge>计划外</PlanningBadge>}{row.planning === 'unknown' && <PlanningBadge>计划性不可还原</PlanningBadge>}{side === 'summary' ? row.incomplete && <span>早期历史不完整</span> : <span title={`优先级 ${row.priority ?? 3}`}>{priorityLabels[(row.priority ?? 3) - 1]}</span>}</div>{row.workNote && <p className="v2-period-work-note">{row.workNote}</p>}</div>{person === undefined && <span className="w-task-person">{row.executorName}</span>}{side === 'plan' && <span className="w-task-days">{row.days === null ? '未估算' : `${row.days} 天`}</span>}</div></div>)}{!selected.length && <div className="w-empty">{side === 'summary' ? '该区间暂无任务记录' : '暂无安排'}</div>}</div></>;
   }
   /** 周计划只显示正式安排；待建入口在折叠项目中也可用，查看和创建权限分开。 */
   function planActions(projectId: string) {
     const project = data.projects.find((row) => row.id === projectId);
     const count = backlogCounts.get(projectId) ?? 0;
-    if (!project || (!count && !project.canCreate && project.canContribute === false)) return null;
+    if (!project || project.archivedOn || (!count && !project.canCreate && project.canContribute === false)) return null;
     return <div className="w-plan-actions">
       {project.canCreate && <button className="w-button primary" onClick={() => modal.open(<TaskCreate projectId={projectId} periodId={state.planPeriod.id} batch />)}>＋ 批量新增</button>}
       <button className="w-button w-open-backlog" onClick={() => modal.open(<WeeklyBacklog projectId={projectId} planPeriodId={state.planPeriod.id} />)}>

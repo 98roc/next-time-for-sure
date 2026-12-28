@@ -21,9 +21,21 @@ export async function buildWeeklyState(manager: EntityManager, context: V2Contex
   // 两栏和排序共用同一批工作数据，计划仍使用当前任务，历史总结按区间截止时还原。
   const { current, arrangements, summaries, sources } = await readPeriodOrders(
     manager, context.projects.map((project) => project.id), [summaryPeriod, planPeriod]);
-  const summary = summaries[0] ?? [];
-  const planByTask = new Map(arrangements.filter((row) => row.periodId === planPeriodId).map((row) => [row.taskId, row]));
-  const projectIds = new Set(context.projects.map((project) => project.id));
+  // 归档当期及此前的记录仍可回看。后续区间即使存在提前排好的任务也不再展示。
+  const archived = new Map(context.projects.map((project) => [project.id, project.archivedOn]));
+  const visible = (id: string, start: string) => (archived.get(id) ?? start) >= start;
+  const summary = (summaries[0] ?? []).filter((row) => row.projectId && visible(row.projectId, summaryPeriod.startOn));
+  const planTasks = new Set<string>();
+  const projectIds = new Set(context.projects.filter((project) => !project.archivedOn).map((project) => project.id));
+  for (const source of sources) {
+    if (source.periodId === planPeriodId) {
+      if (!visible(source.projectId, planPeriod.startOn)) source.plan = [];
+      for (const task of source.plan) planTasks.add(task.id);
+      if (source.plan.length) projectIds.add(source.projectId);
+    } else if (!visible(source.projectId, summaryPeriod.startOn)) source.summary = [];
+  }
+  for (const row of summary) if (row.projectId) projectIds.add(row.projectId);
+  const planByTask = new Map(arrangements.filter((row) => row.periodId === planPeriodId && planTasks.has(row.taskId)).map((row) => [row.taskId, row]));
 
   // 读取全团队项目顺序后仅投影有权项目；受限查询不回写或删除隐藏项目。
   const allProjectIds = context.organization.projects.filter((project) => project.teamId === context.teamId).map((project) => project.id);

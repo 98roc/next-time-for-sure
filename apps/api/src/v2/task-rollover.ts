@@ -21,7 +21,7 @@ export async function rolloverTeam(manager: EntityManager, teamId: string, now =
   const periods = await planning.ensurePeriodWindow(teamId, today);
   const current = periods.find((period) => period.startOn <= today && period.endOn >= today);
   if (!current) return;
-  const projects = z.array(z.object({ id: z.string() })).parse(await manager.query('SELECT id FROM projects WHERE team_id=?', [teamId]));
+  const projects = z.array(z.object({ id: z.string() })).parse(await manager.query('SELECT id FROM projects WHERE team_id=? AND archived_on IS NULL AND deleted_at IS NULL', [teamId]));
   const all = await tasks.projectOrderTasks(projects.map((row) => row.id));
   const rows = await tasks.arrangements(all.map((row) => row.id));
   const history = await planning.arrangementHistory(all.map((row) => row.id));

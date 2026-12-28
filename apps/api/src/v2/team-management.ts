@@ -1,24 +1,19 @@
 import { randomUUID } from 'node:crypto';
-import { ConflictException, ForbiddenException } from '@nestjs/common';
+import { ConflictException } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
 import { v2MemberImpactSchema, type V2MemberImpactInput, type V2TeamCommand } from '@ntfs/contracts';
-import { requireVersion, type V2Context } from './context.js';
+import { requireManagedProject, requireTeamLeader, requireVersion, type V2Context } from './context.js';
 import { OrganizationRepository } from '../organization/organization.repository.js';
 import { V2TaskRepository } from './task.repository.js';
 import { V2PlanningRepository } from './planning.repository.js';
-
-/** 当前团队配置由实际负责人或系统管理员维护，团队范围仍在事务中校验。 */
-export function requireTeamLeader(context: V2Context): string {
-  if (!context.teamId || !context.teamLeader) throw new ForbiddenException('只有团队负责人可以维护团队配置。');
-  return context.teamId;
-}
+import { requireConfirmation } from './impact.js';
+import { shanghaiDate } from './calendar.js';
+import { V2ProjectRepository } from './project.repository.js';
 
 /** 移出只检查本项目未完成工作；保留已完成归属及私人任务，不触发隐式转交。 */
 export async function memberImpact(manager: EntityManager, context: V2Context, input: V2MemberImpactInput) {
-  const teamId = requireTeamLeader(context);
-  const project = context.organization.projects.find((row) => row.id === input.projectId && row.teamId === teamId);
-  if (!project) throw new ForbiddenException('项目不存在或无权维护。');
-  requireVersion(project.version, input.version);
+  const project = requireManagedProject(context, input.projectId, input.version);
+  if (project.archivedOn) throw new ConflictException('项目已归档，请先恢复项目。');
   const removedIds = project.members.filter((row) => !input.members.some((next) => next.accountId === row.accountId)).map((row) => row.accountId);
   const blockers: { kind: 'task' | 'role'; id: string; title: string; accountId: string | null }[] = [];
   for (const [role, label] of [['project_manager', '项目经理'], ['project_lead', '项目研发负责人']]) {
@@ -32,6 +27,16 @@ export async function memberImpact(manager: EntityManager, context: V2Context, i
 /** 完整成员及名称同事务保存；锁与任务分配共用，防止检查之后新增未完成任务。 */
 export async function mutateTeam(manager: EntityManager, context: V2Context, command: V2TeamCommand): Promise<string[]> {
   const teamId = requireTeamLeader(context), planning = new V2PlanningRepository(manager);
+  if (command.action === 'project_lifecycle') {
+    const { action, projectId, version, change } = command;
+    const today = shanghaiDate(new Date().toISOString());
+    const project = requireManagedProject(context, projectId, version);
+
+    // 在组织锁内重算未完成和剩余数量，预览之后新增工作时不能继续执行。
+    await requireConfirmation(manager, context, { action, projectId, version, change }, command.confirmation, today);
+    await new V2ProjectRepository(manager).changeLifecycle(project, change, context.actor.id, today);
+    return [projectId];
+  }
   if (command.action === 'set_messages') {
     requireVersion((await planning.settings(teamId)).version, command.version);
     await planning.setMessages(teamId, command.messages); return [teamId];

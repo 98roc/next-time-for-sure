@@ -5,6 +5,8 @@ import { useWorkspace } from './workspace';
 import { ModalPage, useModal } from './modal';
 import { Feedback, Field, useAction } from './controls';
 import { readMemberImpact } from './api';
+import { useMoreMenu } from './use-more-menu';
+import { Confirmation } from './confirmation';
 import { TaskEditor } from './task-editor';
 
 const roles = { project_manager: '项目经理', project_lead: '项目研发负责人', developer: '研发人员' };
@@ -16,9 +18,43 @@ type Blockers = Awaited<ReturnType<typeof readMemberImpact>>['blockers'];
 export function ProjectSettingsButton({ project }: { project: Project }) {
   const { data } = useWorkspace(), modal = useModal();
   if (!data.teamLeader || data.team?.id !== project.teamId) return null;
+  if (project.archivedOn) return <LifecycleButton project={project} change="restore" />;
   return <button type="button" onClick={() => modal.open(<ProjectForm project={project} />)}>
     <span aria-hidden="true">⚙︎ </span>项目设置
   </button>;
+}
+
+/** 恢复可直接从列表发起，设置内的操作沿用同一个弹窗栈，取消时回到设置。 */
+function LifecycleButton({ project, change, onPreview }: { project: Project; change: 'archive' | 'restore' | 'delete'; onPreview?: () => void }) {
+  const modal = useModal(), { run, notify } = useWorkspace();
+  const label = { archive: '归档项目', restore: '恢复项目', delete: '删除项目' }[change];
+  const intent = { action: 'project_lifecycle' as const, projectId: project.id, version: project.version, change };
+  function preview() {
+    onPreview?.();
+    const content = <Confirmation label={label} danger={change === 'delete'} intent={intent}
+      onConfirm={async (confirmation) => {
+        await run('team', { ...intent, operationId: createOperationId(), confirmation });
+        notify({ archive: '项目已归档', restore: '项目已恢复', delete: '项目已删除' }[change]);
+      }} {...(change === 'restore' ? {} : { onDone: modal.finish })} />;
+    if (change === 'restore') modal.open(content);
+    else modal.push(content);
+  }
+  return <button type="button" className={change === 'delete' ? 'v2-danger' : undefined} onClick={preview}>{label}</button>;
+}
+
+/** 仅空项目显示删除，正式任务即使已完成也必须保留项目。 */
+function ProjectLifecycle({ project, disabled }: { project: Project; disabled: boolean }) {
+  const { data } = useWorkspace();
+  const menu = useMoreMenu();
+  const empty = ![data.tasks, data.backlog, data.milestones].some((rows) => rows.some((row) => row.projectId === project.id));
+  return <div className="v2-project-lifecycle" ref={menu.root} onBlur={menu.onBlur} onKeyDown={menu.onKeyDown}>
+    <button ref={menu.trigger} type="button" className="v2-more" disabled={disabled} aria-expanded={menu.open}
+      aria-label="项目操作" title={disabled ? '请先保存项目设置' : '项目操作'} onClick={menu.toggle}>⋯</button>
+    {menu.open && !disabled && <div className="v2-order-popover">
+      <LifecycleButton project={project} change="archive" onPreview={menu.closeAndFocus} />
+      {empty && <LifecycleButton project={project} change="delete" onPreview={menu.closeAndFocus} />}
+    </div>}
+  </div>;
 }
 
 /** 保存整份成员集合，搜索不会丢掉隐藏行，多种负责人角色允许多人兼任。 */
@@ -71,6 +107,7 @@ export function ProjectForm({ project }: { project?: Project }) {
 
   const title = project ? '项目设置' : '新增项目';
   return <ModalPage title={title} dirty={dirty} busy={action.busy} wide
+    className="v2-project-settings" headerActions={project && <ProjectLifecycle project={project} disabled={dirty || action.busy} />}
     actions={<button className="nt-primary" form={formId} type="submit" disabled={action.busy}>保存</button>}>
     <form id={formId} onSubmit={(event) => { event.preventDefault(); void action.act(save); }}>
       <fieldset disabled={action.busy}>

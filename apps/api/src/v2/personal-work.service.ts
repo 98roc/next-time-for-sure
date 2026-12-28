@@ -3,7 +3,7 @@ import type { EntityManager } from 'typeorm';
 import type { V2DailyCommand, V2PersonalSettingsCommand, V2SubtasksCommand } from '@ntfs/contracts';
 import { DatabaseService } from '../database/database.service.js';
 import { IdentityService } from '../identity/identity.service.js';
-import { loadV2Context, requireVersion, checkRule, type V2Context } from './context.js';
+import { loadV2Context, requireActiveProject, requireVersion, checkRule, type V2Context } from './context.js';
 import { requireTask } from './authorization.js';
 import { V2TaskRepository } from './task.repository.js';
 import { PersonalWorkRepository } from './personal-work.repository.js';
@@ -37,6 +37,7 @@ export class PersonalWorkService {
   async saveSubtasks(token: string, csrf: string, command: V2SubtasksCommand) {
     return this.database.transaction(async (manager) => {
       const context = await loadV2Context(manager, this.identity, token, csrf), task = await ownTask(manager, context, command.taskId);
+      if (task.projectId) requireActiveProject(context, task.projectId);
       const repository = new PersonalWorkRepository(manager), ownerId = context.actor.id;
       return executeOnce(manager, ownerId, command, async () => {
         const current = await repository.subtasks(ownerId, task.id);

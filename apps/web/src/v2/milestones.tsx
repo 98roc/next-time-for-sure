@@ -16,8 +16,8 @@ export { MilestoneDetail } from './milestone-detail';
 /** 所有总览入口复用本人项目页顺序，只在独立页面展示。 */
 export function MilestoneOverview() {
   const { data } = useWorkspace();
-  const sort = useProjectSort(data.projects.map((row) => row.id), 'projects');
-  return <div className="v2-milestone-overview">{sort.ids.map((id) => <MilestonePanel key={id} projectId={id} overview />)}{!data.projects.length && <p className="v2-context">暂无可见项目</p>}</div>;
+  const sort = useProjectSort(data.projects.filter((row) => !row.archivedOn).map((row) => row.id), 'projects');
+  return <div className="v2-milestone-overview">{sort.ids.map((id) => <MilestonePanel key={id} projectId={id} overview />)}{!sort.ids.length && <p className="v2-context">暂无可见项目</p>}</div>;
 }
 
 /** 截止日期为主轴，同日目标纵向排列；未规划有数据才显示，首次进入默认折叠。 */

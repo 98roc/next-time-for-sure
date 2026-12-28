@@ -1,3 +1,4 @@
+import { verifyProjectLifecycle } from './project-lifecycle.integration.js';
 import { verifyTaskPeriods } from './task-period.integration.js';
 import { verifyBacklogReturn } from './backlog-return.integration.js';
 import { verifyTaskRemarks } from './task-remark.integration.js';
@@ -66,6 +67,11 @@ async function smoke(): Promise<void> {
     if (process.argv.includes('--planning-labels')) {
       stage = 'planning labels';
       await verifyPlanningLabels({ source, lead, developer, manager, outsider, projectId, periodId: period.id, nextPeriodId: next.id, call, state });
+      return;
+    }
+    if (process.argv.includes('--project-lifecycle')) {
+      stage = 'project lifecycle';
+      await verifyProjectLifecycle({ source, leader, lead, developer, projectId, periodId: period.id, nextPeriodId: next.id, call, state });
       return;
     }
     if (process.argv.includes('--backlog-return')) {

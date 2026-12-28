@@ -11,6 +11,18 @@
 .v2-scope dialog .v2-dialog-layout { width:100%;min-height:0;flex:1; }
 .v2-scope .v2-page-heading { margin-top:12px; }
 .v2-scope .v2-project-identity { flex:1 1 300px; min-width:0; overflow-wrap:anywhere; }
+.v2-scope .v2-project-settings .v2-dialog-header { align-items:center; }
+.v2-scope .v2-project-settings .v2-dialog-footer { justify-content:flex-end; }
+.v2-scope .v2-project-lifecycle { position:relative; flex-shrink:0; }
+#nt-project.v2-scope .v2-project-lifecycle .v2-more { width:36px; min-height:36px; }
+.v2-scope .v2-project-lifecycle .v2-order-popover { width:132px; }
+#nt-project.v2-scope .v2-project-lifecycle .v2-order-popover button { justify-content:flex-start; }
+#nt-project.v2-scope .v2-project-lifecycle .v2-danger { color:var(--v2-danger); }
+#nt-project.v2-scope .v2-project-lifecycle button:is(:hover,:focus-visible,[aria-expanded=true]):enabled { background:var(--v2-selected); }
+#nt-project.v2-scope .v2-project-lifecycle .v2-danger:is(:hover,:focus-visible) { background:color-mix(in srgb,var(--v2-danger) 10%,var(--v2-bg)); }
+#nt-project.v2-scope .v2-project-tools { min-width:0; }
+#nt-project.v2-scope .v2-project-tools select { width:auto; max-width:100%; }
+#nt-project.v2-scope .nt-project > .v2-project-heading:only-child { border-bottom:0; border-radius:9px; }
 .v2-scope .v2-member-heading { margin:20px 0 8px; }
 .v2-scope .v2-member-heading input { max-width:100%; min-width:0; }
 /* 项目表格通常以任务名开头，成员设置的首列只容纳勾选框。 */

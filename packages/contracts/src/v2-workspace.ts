@@ -18,7 +18,7 @@ export const v2PeriodWindowCountsSchema = z.object({
 export const v2PeriodWindowSchema = v2PeriodWindowCountsSchema.extend({ version });
 export type V2PeriodWindow = z.infer<typeof v2PeriodWindowSchema>;
 export const v2TeamMessagesSchema = z.array(z.string().trim().max(v2TeamMessageLimits.length)).max(v2TeamMessageLimits.count).transform((messages) => messages.filter(Boolean));
-export const v2ProjectSchema = z.object({ id, teamId: id, name, version, members: z.array(z.object({ accountId: id, roles: z.array(projectRoleSchema) })), canManage: z.boolean(), canCreate: z.boolean(), canConfirmMilestone: z.boolean(), canContribute: z.boolean().optional() });
+export const v2ProjectSchema = z.object({ id, teamId: id, name, version, archivedOn: v2DateSchema.nullish(), members: z.array(z.object({ accountId: id, roles: z.array(projectRoleSchema) })), canManage: z.boolean(), canCreate: z.boolean(), canConfirmMilestone: z.boolean(), canContribute: z.boolean().optional() });
 export const v2BacklogSchema = z.object({ id, createdAt: v2InstantSchema, projectId: id, creatorId: id, title: z.string(), priority: v2PrioritySchema, version, convertedTaskId: id.nullable(), sourceTaskId: id.nullish(), remark: v2TaskRemarkSchema.optional(), deletedAt: v2InstantSchema.nullable() });
 export type V2Backlog = z.infer<typeof v2BacklogSchema>;
 export const v2ArrangementSchema = z.object({ taskId: id, periodId: id, plannedDays: z.number().nullable(), position: z.number().int(), version, workNote: v2WorkNoteSchema.optional(), carriedFromPeriodId: id.nullable().optional(), unplanned: z.boolean().nullable().optional() });
@@ -89,8 +89,12 @@ export type V2PlanningCommand = z.input<typeof v2PlanningCommandSchema>;
 export const v2ReportCommandSchema = z.object({ ...operation, action: z.enum(['save', 'verify', 'regenerate']), summaryPeriodId: id, planPeriodId: id, version, sourceHash: confirmation, body: z.string().max(200_000) }).strict();
 export type V2ReportCommand = z.infer<typeof v2ReportCommandSchema>;
 
+/** 项目状态操作和影响预览共用同一项目版本和动作。 */
+const projectLifecycle = { action: z.literal('project_lifecycle'), projectId: id, version, change: z.enum(['archive', 'restore', 'delete']) };
+
 /** 同一个影响预览服务供页面和 Agent 使用；客户端不能自行构造确认摘要。 */
 export const v2ImpactIntentSchema = z.discriminatedUnion('action', [
+  z.object(projectLifecycle).strict(),
   z.object({ action: z.literal('edit_milestone'), ...milestoneEdit }).strict(),
   z.object({ action: z.literal('save_arrangements'), taskId: id, version, arrangements: v2ArrangementsInputSchema }).strict(),
   z.object({ action: z.literal('return_to_backlog'), taskId: id, version }).strict(),
@@ -124,6 +128,7 @@ export const v2PeriodPairSchema = z.object({ summaryPeriodId: id, planPeriodId: 
 /** 保存完整项目成员集合，两种负责人均可多人；角色至少一种，成员不可重复。 */
 export const v2ProjectMembersSchema = z.array(z.object({ accountId: id, roles: z.array(projectRoleSchema).min(1).max(3).refine((roles) => new Set(roles).size === roles.length, '角色不可重复') }).strict()).min(1).max(500).refine((members) => new Set(members.map((member) => member.accountId)).size === members.length, '成员不可重复');
 export const v2TeamCommandSchema = z.discriminatedUnion('action', [
+  z.object({ ...operation, ...projectLifecycle, confirmation }).strict(),
   z.object({ ...operation, action: z.literal('create_project'), name, members: v2ProjectMembersSchema }).strict(),
   z.object({ ...operation, action: z.literal('update_project'), projectId: id, version, name, members: v2ProjectMembersSchema }).strict(),
   z.object({ ...operation, action: z.literal('set_messages'), version, messages: v2TeamMessagesSchema }).strict(),

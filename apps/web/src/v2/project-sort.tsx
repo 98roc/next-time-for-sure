@@ -11,7 +11,7 @@ export function useProjectSort(defaultIds: string[], target: 'projects' | 'tasks
   const { data, run, notify } = useWorkspace(), action = useSortFeedback(), root = useRef<HTMLDivElement>(null);
   const scope = target === 'projects' ? 'project-page:projects' : `project-page:${target}:${projectId}`;
   const order = data.orders.find((row) => row.scope === scope);
-  const allowed = target === 'projects' ? Boolean(data.team) : data.projects.some((row) => row.id === projectId);
+  const allowed = target === 'projects' ? Boolean(data.team) : data.projects.some((row) => row.id === projectId && !row.archivedOn);
   const visible = new Set(defaultIds);
   const storedIds = order?.manual ? [...order.ids.filter((id) => visible.has(id)), ...defaultIds.filter((id) => !order.ids.includes(id))] : defaultIds;
   const ids = action.ordered(scope, storedIds, (id) => id);
@@ -32,6 +32,7 @@ export function useProjectSort(defaultIds: string[], target: 'projects' | 'tasks
   }
   const drag = usePointerSort({ root, move: (id, _scope, destination) => move(id, destination.beforeId) });
   function handle(id: string, title: string, compact = false) {
+    if (!allowed && projectId) return null;
     return <button className={compact ? 'v2-project-sort-handle' : 'v2-sort-handle'} disabled={!allowed} aria-disabled={!allowed || action.busy} aria-label={`拖动排序：${title}；也可用上下方向键`} title="拖动或使用上下方向键排序，仅影响本人" onPointerDown={(event) => { if (!action.busy) drag.start(event, id, scope); }} onKeyDown={(event) => {
       if (!['ArrowUp', 'ArrowDown'].includes(event.key)) return;
       event.preventDefault(); if (action.busy) return;

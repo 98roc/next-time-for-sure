@@ -1,7 +1,7 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
 import type { V2Impact, V2ImpactIntent } from '@ntfs/contracts';
-import { requireVersion, type V2Context } from './context.js';
+import { requireManagedProject, requireVersion, type V2Context } from './context.js';
 import { authorizeProjectCommand, authorizeTaskCommand, requireTask } from './authorization.js';
 import { V2TaskRepository } from './task.repository.js';
 import { V2ProjectRepository } from './project.repository.js';
@@ -19,7 +19,26 @@ export async function previewImpact(manager: EntityManager, context: V2Context, 
   let title: string, facts: unknown;
   const inspect = (work: () => void) => { try { work(); } catch (error) { blockers.push(error instanceof Error ? error.message : '当前状态不允许操作'); } };
   const operationId = context.actor.id;
-  if ('taskId' in intent) {
+  if (intent.action === 'project_lifecycle') {
+    const project = requireManagedProject(context, intent.projectId, intent.version);
+    const counts = await projects.workCounts(project.id);
+    const { tasks, unfinished, backlog, milestones } = counts;
+    title = { archive: '归档项目', restore: '恢复项目', delete: '删除项目' }[intent.change];
+    facts = { project, counts, today };
+    details.push(`「${project.name}」 · 正式任务 ${tasks} 项 · 待建任务 ${backlog} 项 · 里程碑 ${milestones} 个`);
+    if (intent.change === 'restore') {
+      if (!project.archivedOn) blockers.push('项目未归档。');
+      details.push('恢复后可继续编辑项目和安排任务。');
+    } else if (project.archivedOn) {
+      blockers.push('项目已归档，请先恢复项目。');
+    } else if (intent.change === 'archive') {
+      if (unfinished) blockers.push(`还剩 ${unfinished} 项正式任务未完成，请先处理。`);
+      details.push('归档后项目只读，保留历史周报，可随时恢复。');
+    } else {
+      if (tasks || backlog || milestones) blockers.push('请先删除全部正式任务、待建任务和里程碑。');
+      details.push('删除后无法恢复该项目。');
+    }
+  } else if ('taskId' in intent) {
     const task = requireTask(context, await tasks.get(intent.taskId));
     requireVersion(task.version, intent.version);
     if (intent.action === 'unlink_milestone') await authorizeProjectCommand(manager, context, { ...intent, operationId, confirmation: '0'.repeat(64) });

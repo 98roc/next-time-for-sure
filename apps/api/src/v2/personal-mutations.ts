@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
 import type { V2PersonalCommand } from '@ntfs/contracts';
-import { requireVersion, checkRule, type V2Context } from './context.js';
+import { requireActiveProject, requireVersion, checkRule, type V2Context } from './context.js';
 import { V2PersonalRepository } from './personal.repository.js';
 import { V2TaskRepository } from './task.repository.js';
 import { removeCategory, validateCategories } from './personal-view.js';
@@ -29,6 +29,7 @@ export async function mutatePersonal(manager: EntityManager, context: V2Context,
   }
   if (command.action === 'move_task') {
     const task = requireTask(context, await new V2TaskRepository(manager).get(command.taskId));
+    if (task.projectId) requireActiveProject(context, task.projectId);
     if (task.executorId !== ownerId || task.deletedAt) throw new ForbiddenException('只能整理本人当前工作。');
     requireVersion(task.version, command.taskVersion);
     const category = categories.find((row) => row.id === command.categoryId);

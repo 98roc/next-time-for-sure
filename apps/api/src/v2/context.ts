@@ -20,14 +20,36 @@ export async function loadV2Context(manager: EntityManager, identity: IdentitySe
   if (selectedTeamId && !actor.isSuperAdmin && selectedTeamId !== actor.teamId) throw new ForbiddenException('没有该团队的查看权限。');
   if (selectedTeamId && !organization.teams.some((team) => team.id === selectedTeamId)) throw new NotFoundException('团队不存在。');
   const teamId = actor.isSuperAdmin && selectedTeamId === null ? organization.teams[0]?.id ?? null : selectedTeamId ?? actor.teamId;
-  const projects = organization.projects.map((project) => ({ id: project.id, teamId: project.teamId, teamLeaderId: organization.teams.find((team) => team.id === project.teamId)?.leaderId ?? '', members: project.members })).filter((project) => canViewProject(actor, project) && (selectedTeamId === undefined || project.teamId === teamId));
+  const projects = organization.projects.map((project) => ({ id: project.id, teamId: project.teamId, archivedOn: project.archivedOn, teamLeaderId: organization.teams.find((team) => team.id === project.teamId)?.leaderId ?? '', members: project.members })).filter((project) => canViewProject(actor, project) && (selectedTeamId === undefined || project.teamId === teamId));
   return { actor, organization, projects, teamId, teamLeader: teamId !== null && (actor.isSuperAdmin || (teamId === actor.teamId && organization.teams.some((team) => team.id === teamId && team.leaderId === actor.id))) };
+}
+
+/** 当前团队配置由实际负责人或系统管理员维护，团队范围仍在事务中校验。 */
+export function requireTeamLeader(context: V2Context): string {
+  if (!context.teamId || !context.teamLeader) throw new ForbiddenException('只有团队负责人可以维护团队配置。');
+  return context.teamId;
+}
+
+/** 团队管理操作始终按所选团队与当前版本取项目，包含可恢复的归档项目。 */
+export function requireManagedProject(context: V2Context, projectId: string, version: number) {
+  const teamId = requireTeamLeader(context);
+  const project = context.organization.projects.find((row) => row.id === projectId && row.teamId === teamId);
+  if (!project) throw new ForbiddenException('项目不存在或无权维护。');
+  requireVersion(project.version, version);
+  return project;
 }
 
 /** 重新从当前上下文查找项目，不允许用历史任务归属绕过成员撤权。 */
 export function requireProject(context: V2Context, projectId: string): V2ProjectAccess {
   const project = context.projects.find((entry) => entry.id === projectId);
   if (!project) throw new ForbiddenException('没有当前项目访问权限。');
+  return project;
+}
+
+/** 个人整理、排序和项目设置等直接写入入口也必须遵守归档只读。 */
+export function requireActiveProject(context: V2Context, projectId: string): V2ProjectAccess {
+  const project = requireProject(context, projectId);
+  if (project.archivedOn) throw new ConflictException('项目已归档，请先恢复项目。');
   return project;
 }
 

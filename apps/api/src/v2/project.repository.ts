@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { EntityManager } from 'typeorm';
 import { z } from 'zod';
-import { v2BacklogSchema, v2MilestoneSchema, type V2Backlog, type V2Milestone } from '@ntfs/contracts';
+import { v2BacklogSchema, v2MilestoneSchema, type OrganizationSnapshot, type V2TeamCommand, type V2Backlog, type V2Milestone } from '@ntfs/contracts';
 import { instantColumn } from './repository-utils.js';
 
 const milestoneSelect = `SELECT id,project_id AS projectId,title,DATE_FORMAT(expected_on,'%Y-%m-%d') AS expectedOn,status,needs_review AS needsReview,version,${instantColumn('created_at', 'createdAt')} FROM v2_milestones`;
@@ -12,6 +12,31 @@ const milestones = z.array(v2MilestoneSchema.extend({ needsReview: z.union([z.bo
 /** 待建和里程碑的持久化层，不复制任务或跨入口状态。 */
 export class V2ProjectRepository {
   constructor(private readonly manager: EntityManager) {}
+
+  /** 只统计仍在项目内的工作，已转正式的待建记录不重复计入。 */
+  async workCounts(projectId: string) {
+    const rows: unknown = await this.manager.query(`SELECT COUNT(*) AS tasks, COUNT(IF(status<>'completed',1,NULL)) AS unfinished,
+      (SELECT COUNT(*) FROM v2_backlog WHERE project_id=? AND deleted_at IS NULL AND converted_task_id IS NULL) AS backlog,
+      (SELECT COUNT(*) FROM v2_milestones WHERE project_id=? AND deleted_at IS NULL) AS milestones
+      FROM v2_tasks WHERE project_id=? AND deleted_at IS NULL`, [projectId, projectId, projectId]);
+    const count = z.coerce.number().int().nonnegative();
+    return z.tuple([z.object({ tasks: count, unfinished: count, backlog: count, milestones: count })]).parse(rows)[0];
+  }
+
+  /** 保留历史外键和事件。空项目删除时解除成员关系，原配置随审计快照保存。 */
+  async changeLifecycle(project: OrganizationSnapshot['projects'][number], change: Extract<V2TeamCommand, { action: 'project_lifecycle' }>['change'], actorId: string, today: string) {
+    const archivedOn = change === 'archive' ? today : null;
+    if (change === 'delete') {
+      await this.manager.query('UPDATE projects SET deleted_at=UTC_TIMESTAMP(3),version=version+1 WHERE id=?', [project.id]);
+      await this.manager.query('DELETE FROM project_members WHERE project_id=?', [project.id]);
+    } else {
+      await this.manager.query('UPDATE projects SET archived_on=?,version=version+1 WHERE id=?', [archivedOn, project.id]);
+    }
+    const action = { archive: 'project.archived', restore: 'project.restored', delete: 'project.deleted' }[change];
+    const after = change === 'delete' ? null : { ...project, archivedOn, version: project.version + 1 };
+    await this.manager.query('INSERT INTO v2_object_events(id,team_id,project_id,object_id,actor_id,action,payload_json,occurred_at) VALUES (?,?,?,?,?,?,?,UTC_TIMESTAMP(3))',
+      [randomUUID(), project.teamId, project.id, project.id, actorId, action, JSON.stringify({ before: project, after })]);
+  }
 
   /** 项目列表已经过当前权限裁剪，查询不扩散到其他项目。 */
   async milestones(projectIds: string[]): Promise<V2Milestone[]> { return projectIds.length ? milestones.parse(await this.manager.query(`${milestoneSelect} WHERE deleted_at IS NULL AND project_id IN (${projectIds.map(() => '?').join(',')}) ORDER BY expected_on,id`, projectIds)) : []; }
