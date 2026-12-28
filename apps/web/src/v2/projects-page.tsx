@@ -1,6 +1,6 @@
 import { useProjectSort } from './project-sort';
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { type V2SummaryRow } from '@ntfs/contracts';
 import { useWorkspace } from './workspace';
@@ -19,11 +19,14 @@ import { TeamFilter } from './team-filter';
 export function ProjectsPageV2() {
   const { data } = useWorkspace(), [params, setParams] = useSearchParams(), openMilestones = useMilestoneNavigation();
   const projectSort = useProjectSort(data.projects.map((row) => row.id), 'projects');
+  const navigate = useNavigate(), location = useLocation();
+  const state: unknown = location.state;
+  const fromWeekly = typeof state === 'object' && state !== null && 'fromWeekly' in state && state.fromWeekly === true;
   const selected = params.get('project'), tab = params.get('tab') ?? 'tasks';
   const project = data.projects.find((row) => row.id === selected);
   const [periodId, setPeriod] = useState(() => currentPeriod(data.periods, data.today)), [sorting, setSorting] = useState(false);
   const roles = (role: string) => project?.members.filter((row) => row.roles.some((value) => value === role)).map((row) => data.accounts.find((account) => account.id === row.accountId)?.displayName ?? '历史成员').join('、');
-  if (project) return <><button className="nt-link" onClick={() => setParams({})}>← 项目汇总</button><div className="v2-page-heading"><h2>{project.name}</h2><p className="nt-muted">研发负责人 {roles('project_lead')} · 项目经理 {roles('project_manager')} · {project.members.length} 位成员</p></div><div className="nt-tabs">{[{ id: 'tasks', label: '任务' }, { id: 'milestones', label: '里程碑' }, { id: 'backlog', label: '待建任务' }].map((item) => <button key={item.id} aria-pressed={tab === item.id} onClick={() => setParams({ project: project.id, tab: item.id })}>{item.label}</button>)}</div>{tab === 'milestones' ? <MilestonePanel projectId={project.id} /> : tab === 'backlog' ? <BacklogList projectId={project.id} /> : <ProjectTasks projectId={project.id} />}</>;
+  if (project) return <><button className="nt-link" onClick={() => fromWeekly ? void navigate(-1) : setParams({})}>{fromWeekly ? '← 返回周报与周计划' : '← 项目汇总'}</button><div className="v2-page-heading"><h2>{project.name}</h2><p className="nt-muted">研发负责人 {roles('project_lead')} · 项目经理 {roles('project_manager')} · {project.members.length} 位成员</p></div><div className="nt-tabs">{[{ id: 'tasks', label: '任务' }, { id: 'milestones', label: '里程碑' }, { id: 'backlog', label: '待建任务' }].map((item) => <button key={item.id} aria-pressed={tab === item.id} onClick={() => setParams({ project: project.id, tab: item.id }, fromWeekly ? { replace: true, state } : {})}>{item.label}</button>)}</div>{tab === 'milestones' ? <MilestonePanel projectId={project.id} /> : tab === 'backlog' ? <BacklogList projectId={project.id} /> : <ProjectTasks projectId={project.id} />}</>;
   return <><div className="nt-row nt-between"><div><h2>项目</h2><p className="nt-muted">{data.team?.name ?? '未加入团队'} · {data.projects.length} 个项目</p></div><div className="nt-row"><TeamFilter /><button onClick={() => openMilestones()}>里程碑总览</button></div></div><div className="nt-tools"><div className="nt-row"><span className="nt-muted">任务执行情况</span>{data.team && <button aria-pressed={sorting} className={sorting ? 'nt-primary' : undefined} onClick={() => setSorting(!sorting)}>{sorting ? '完成排序' : '项目排序'}</button>}{sorting && projectSort.reset}</div><PeriodSelect label="汇总日期区间" periods={data.periods} value={periodId} onChange={setPeriod} /></div><ProjectOverview periodId={periodId} sort={projectSort} sorting={sorting} /></>;
 }
 

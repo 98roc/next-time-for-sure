@@ -13,9 +13,14 @@ import { buildWeeklyRows, estimates } from './weekly-rows';
 import { ProjectHeading, ProjectLink } from './project-heading';
 
 /** 两种视角各自维护组顺序；项目内任务顺序共享，人员筛选只替换可见位置。 */
-export function WeeklyGroups({ state, filter, view, sorting }: { state: V2WeeklyState; filter: string; view: 'project' | 'people'; sorting: boolean }) {
+export function WeeklyGroups({ state, filter, view, sorting, initialExpanded, onProjectOpen }: {
+  state: V2WeeklyState; filter: string; view: 'project' | 'people'; sorting: boolean;
+  initialExpanded: Set<string> | undefined;
+  onProjectOpen: (link: HTMLAnchorElement, expanded: Set<string>) => void;
+}) {
   const { data, run } = useWorkspace(), modal = useModal(), action = useSortFeedback(), root = useRef<HTMLDivElement>(null);
-  const [expandedEmpty, setExpandedEmpty] = useState<Set<string>>(() => new Set());
+  const [expandedEmpty, setExpandedEmpty] = useState<Set<string>>(() => initialExpanded ?? new Set());
+  const entry = (anchor: string) => ({ anchor, save: (link: HTMLAnchorElement) => onProjectOpen(link, expandedEmpty) });
   const rows = buildWeeklyRows(data, state), projectIds = action.ordered('projects', state.projectOrder.ids, (id) => id).filter((id) => filter === 'all' || id === filter);
   const visiblePeople = [...new Set([...rows.summary, ...rows.plan].filter((row) => projectIds.includes(row.projectId)).map((row) => row.executorId ?? 'unknown'))];
   const people = action.ordered('people', [...state.peopleOrder.ids.filter((id) => visiblePeople.includes(id)), ...visiblePeople.filter((id) => !state.peopleOrder.ids.includes(id))], (id) => id);
@@ -85,7 +90,7 @@ export function WeeklyGroups({ state, filter, view, sorting }: { state: V2Weekly
     return <div key={id}>
       <section className={`w-project ${sorting ? 'is-sorting' : empty ? 'is-empty' : ''}`} data-sort-id={id}>
         {sorting ? handle(id, 'projects', project.name, true, true) : <>
-          <ProjectHeading projectId={id} level="h2" handle={handle(id, 'projects', project.name, true)}
+          <ProjectHeading projectId={id} entry={entry(id)} level="h2" handle={handle(id, 'projects', project.name, true)}
             details={empty && <button className="w-empty-project-toggle" aria-expanded={expanded} aria-label={`${expanded ? '收起' : '展开'}${project.name}的任务区域`} onClick={toggle}>
                 <span aria-hidden="true">{expanded ? '▾' : '▸'}</span>两个区间暂无任务
               </button>}
@@ -108,7 +113,7 @@ export function WeeklyGroups({ state, filter, view, sorting }: { state: V2Weekly
             <span className="w-column-date">{periodLabel(side === 'summary' ? state.summaryPeriod : state.planPeriod)}</span>
             <h3>{side === 'summary' ? '任务完成情况' : '任务安排'}</h3>
             <p className="w-person-totals">{side === 'plan' ? estimates(selected) : `已完成 ${selected.filter((row) => row.status === 'completed').length} 项 · 进行中 ${selected.filter((row) => row.status === 'in_progress').length} 项`}</p>
-            {projectIds.filter((id) => selected.some((row) => row.projectId === id)).map((id) => <div key={id}><div className="v2-section-heading"><h3 className="w-person-project"><ProjectLink projectId={id} /></h3>{resetMenu(side, id, person)}</div>{taskList(side, id, person)}</div>)}
+            {projectIds.filter((id) => selected.some((row) => row.projectId === id)).map((id) => <div key={id}><div className="v2-section-heading"><h3 className="w-person-project"><ProjectLink projectId={id} entry={entry(`${person}:${id}:${side}`)} /></h3>{resetMenu(side, id, person)}</div>{taskList(side, id, person)}</div>)}
             {!selected.length && <div className="w-empty">该区间暂无任务</div>}
           </div>;
         })}</div>

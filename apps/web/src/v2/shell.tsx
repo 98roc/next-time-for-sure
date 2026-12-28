@@ -1,3 +1,4 @@
+import { WeeklyNavigationProvider } from './weekly-navigation';
 import { MessagesButton } from './messages';
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
@@ -57,7 +58,7 @@ function Frame() {
   const pageClass = variant === 'weekly' ? 'w-app' : variant === 'project' ? 'nt-app' : '';
   const pageLabel = navigation.find((link) => link.to === path || (link.to === '/organization' && path.startsWith('/organization/')))?.label ?? '工作空间';
   // 业务区域切换重置外层弹窗；总览由页面切换器暂停来源弹窗，保留返回所需状态。
-  return <div id={id} className="v2-scope"><NavigationGuard><ModalProvider key={`${path}:${data.team?.id ?? ''}`}>
+  return <div id={id} className="v2-scope"><NavigationGuard><WeeklyNavigationProvider key={JSON.stringify([user.id, data.team?.id])}><ModalProvider key={`${path}:${data.team?.id ?? ''}`}>
     <div className={`v2-frame${collapsed ? ' is-sidebar-collapsed' : ''}`}>
       <Sidebar />
       <div className="v2-body">
@@ -72,7 +73,7 @@ function Frame() {
         </main>
       </div>
     </div>
-  </ModalProvider></NavigationGuard></div>;
+  </ModalProvider></WeeklyNavigationProvider></NavigationGuard></div>;
 }
 
 /** 完全没有管理权限时隐藏入口，权限校验仍由服务端执行。 */
