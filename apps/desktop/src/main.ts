@@ -83,6 +83,8 @@ async function start(): Promise<void> {
   businessSession.setPermissionCheckHandler(() => false);
   // 默认收起原生菜单，规避疑似跨屏缩放引起的菜单亮线；Alt 和托盘仍可访问。
   window = new BrowserWindow({ width: 1200, height: 820, minWidth: 420, title: '下次一定', icon: appIcon(), autoHideMenuBar: true, webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, session: businessSession } });
+  // 桌面标题只留应用名，避免网页标题与侧栏和页头重复。
+  window.on('page-title-updated', (event) => event.preventDefault());
   syncWindowTheme();
   nativeTheme.on('updated', syncWindowTheme);
   window.setMenuBarVisibility(false);

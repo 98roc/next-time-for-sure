@@ -39,6 +39,7 @@ async function main() {
     await delay(200);
   }
   assert.equal(await boardReady(), true);
+  assert.equal(window.getTitle(), '下次一定');
   assert.equal(await window.webContents.executeJavaScript('typeof require'), 'undefined');
   stage = 'renderer-write';
   const result = await window.webContents.executeJavaScript(`(async () => {

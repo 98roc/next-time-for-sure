@@ -55,11 +55,11 @@ export function PersonalPageV2() {
   });
   const progress = new Map(data.subtaskProgress?.map((row) => [row.taskId, row]));
   const projects = new Map(data.projects.map((project) => [project.id, project]));
-  const visibleCount = columns.reduce((total, column) => total + column.tasks.length, 0);
   return <>
     <header className="mw-heading"><PersonalWelcome name={user.displayName} messages={data.teamMessages} today={data.today} />
-    <div className="mw-toolbar"><label className="mw-search"><Icon name="search" /><input aria-label="搜索任务" placeholder="搜索任务名称" value={search} onChange={(event) => setSearch(event.target.value)} /></label><select aria-label="筛选任务来源" value={source} onChange={(event) => setSource(event.target.value)}><option value="all">全部项目与个人任务</option><option value="private">仅个人任务</option>{active.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select><span className="mw-board-meta">{visibleCount} 项任务<span role="status">{board.pending ? ' · 正在保存…' : ''}</span></span>
+    <div className="mw-toolbar"><label className="mw-search"><Icon name="search" /><input aria-label="搜索任务" placeholder="搜索任务名称" value={search} onChange={(event) => setSearch(event.target.value)} /></label><select aria-label="筛选任务来源" value={source} onChange={(event) => setSource(event.target.value)}><option value="all">全部项目与个人任务</option><option value="private">仅个人任务</option>{active.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select>
       <button className="mw-reset" title="恢复默认排序" aria-label="恢复默认排序" disabled={busy} onClick={() => { void action.act(() => run('personal', { action: 'reset_order', operationId: createOperationId(), version: data.personalVersion })); }}><Icon name="reset" /></button>
+      {board.pending && <span className="mw-board-meta" role="status">正在保存…</span>}
       <div className="mw-actions">
         <button className="mw-quiet" onClick={() => modal.open(<DailyReport />)}><Icon name="doc" />我的日报</button>
         <button className="mw-quiet" onClick={() => modal.open(<CategoryForm />)}><Icon name="category" />新增分类</button>

@@ -1,3 +1,4 @@
+import metadata from '../package.json' with { type: 'json' };
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { healthSchema, readinessSchema } from '@ntfs/contracts';
 import { registerBusinessTools } from './business-tools.js';
@@ -9,7 +10,7 @@ export function createServer(baseUrl: string, token?: string): McpServer {
   if (url.protocol !== 'http:' || url.hostname !== '127.0.0.1' || url.username || url.password || url.search || url.hash || url.pathname !== '/') {
     throw new Error('MCP_API_URL must be a loopback HTTP origin');
   }
-  const server = new McpServer({ name: 'next-time-for-sure', version: '0.1.0' });
+  const server = new McpServer({ name: 'next-time-for-sure', version: metadata.version });
   if (token !== undefined) {
     if (!/^ntfs_[a-f0-9]{64}$/.test(token)) throw new Error('Invalid personal access token configuration');
     registerBusinessTools(server, url, token);

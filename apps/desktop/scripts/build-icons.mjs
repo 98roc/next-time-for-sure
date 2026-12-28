@@ -8,7 +8,10 @@ async function buildIcons() {
   const assets = join(import.meta.dirname, '../assets');
   await writeFile(join(assets, 'logo.svg'), source);
   const sizes = [16, 24, 32, 48, 64, 128, 256];
-  const frames = await Promise.all(sizes.map(size => sharp(source, { density: 384 }).resize(size, size).png().toBuffer()));
+  // 猫脸是横向图形，按长边缩放并补透明边距，避免方形图标裁掉胡须。
+  const frames = await Promise.all(sizes.map(size => sharp(source, { density: 576 })
+    .resize(size, size, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .png().toBuffer()));
   await writeFile(join(assets, 'icon.png'), frames[frames.length - 1]);
 
   // ICO目录中的每个图像采用PNG编码，256尺寸按ICO格式记为0。
