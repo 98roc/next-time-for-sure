@@ -47,7 +47,20 @@ try {
     else if (endpoint.endsWith('/summary')) result = fixture.summary;
     else if (endpoint.endsWith('/notifications')) result = { accountId: identity.id, cursor: '0', page: 1, total: 0, messages: [] };
     else if (endpoint.endsWith('/history')) result = [];
-    else if (endpoint.endsWith('/team')) { teamCommands.push({ teamId, body: route.request().postDataJSON() }); return route.fulfill({ json: { objectIds: [fixture.workspace.projects[0].id] } }); }
+    else if (endpoint.endsWith('/members-impact')) {
+      const body = route.request().postDataJSON();
+      const missing = !body.members.some((member) => member.roles.includes('project_manager'));
+      result = { removedIds: [], blockers: missing ? [{ kind: 'role', id: 'project_manager', title: '至少保留一名项目经理', accountId: null }] : [] };
+    }
+    else if (endpoint.endsWith('/team')) {
+      const body = route.request().postDataJSON();
+      teamCommands.push({ teamId, body });
+      if (body.action === 'update_project') {
+        const project = fixture.workspace.projects.find((item) => item.id === body.projectId);
+        Object.assign(project, { name: body.name, members: body.members, version: project.version + 1 });
+      }
+      return route.fulfill({ json: { objectIds: [fixture.workspace.projects[0].id] } });
+    }
     else if (endpoint.endsWith('/organization/commands')) { const body = route.request().postDataJSON(); memberCommands.push(body); if (body.action === 'update_account' && body.isSuperAdmin === true) roleUpdates++; return route.fulfill({ status: 204 }); }
     else if (endpoint.endsWith('/organization')) result = { teams, projects: [], accounts: [{ id: identity.id, loginName: 'admin-test', displayName: '管理员', teamId: null, disabled: false, isSuperAdmin: true, version: 0 }, { ...first.workspace.accounts[0], id: second.identity.id, loginName: 'candidate', displayName: '候选管理员', isSuperAdmin: false }] };
     return route.fulfill({ status: result ? 200 : 404, json: result ?? { message: '未模拟接口' } });
@@ -62,6 +75,30 @@ try {
   await page.getByRole('link', { name: /晚团队项目/ }).waitFor();
   assert.equal(await page.getByRole('link', { name: /早团队项目/ }).count(), 0);
   assert.equal(await page.evaluate((id) => localStorage.getItem(`ntfs.selected-team.${id}`), identity.id), teams[1].id);
+  // 跨团队管理员从项目详情保存时只操作所选团队，缺少角色不允许提交。
+  const button = (name) => page.getByRole('button', { name, exact: true });
+  const selectedProject = second.workspace.projects[0];
+  await page.getByRole('link', { name: /晚团队项目/ }).click();
+  const taskPeriod = page.getByLabel('任务日期区间', { exact: true });
+  await taskPeriod.selectOption(second.workspace.periods[1].id);
+  await button('项目设置').click();
+  const projectName = page.getByRole('textbox', { name: '项目名称', exact: true });
+  assert.equal(await projectName.inputValue(), selectedProject.name);
+  await projectName.fill('晚团队项目已更新');
+  await button('保存').click();
+  await page.getByText('至少保留一名项目经理', { exact: true }).waitFor();
+  assert.equal(teamCommands.length, 0);
+  await page.getByRole('checkbox', { name: '晚团队负责人：项目经理' }).check();
+  await button('保存').click();
+  await page.locator('dialog[open]').waitFor({ state: 'hidden' });
+  assert.equal(teamCommands[0].teamId, teams[1].id);
+  assert.equal(teamCommands[0].body.projectId, selectedProject.id);
+  assert.ok(teamCommands[0].body.members[0].roles.includes('project_manager'));
+  assert.equal(teamCommands.length, 1);
+  assert.equal(teamCommands[0].body.name, '晚团队项目已更新');
+  assert.equal(teamCommands[0].body.version, 0);
+  await page.getByRole('heading', { name: '晚团队项目已更新', exact: true }).waitFor();
+  assert.equal(await taskPeriod.inputValue(), second.workspace.periods[1].id);
   await page.getByRole('link', { name: '周报与周计划', exact: true }).click();
   assert.equal(await filter.inputValue(), teams[1].id);
   await page.reload(); await filter.waitFor(); assert.equal(await filter.inputValue(), teams[1].id);
@@ -98,7 +135,13 @@ try {
   assert.equal(await page.locator('.nt-row.nt-between .nt-muted').innerText(), teams[0].name);
   assert.equal(await page.evaluate((id) => localStorage.getItem(`ntfs.selected-team.${id}`), identity.id), teams[1].id);
   await page.getByRole('button', { name: '项目', exact: true }).click();
-  await page.getByRole('row').filter({ hasText: '早团队项目' }).getByRole('link', { name: '进入项目 →', exact: true }).click();
+  const projectRow = page.getByRole('row').filter({ hasText: '早团队项目' });
+  await projectRow.getByRole('button', { name: '项目设置', exact: true }).click();
+  assert.equal(await projectName.inputValue(), '早团队项目');
+  await page.getByLabel('搜索成员', { exact: true }).fill('无匹配成员');
+  await page.getByText('未找到匹配的成员', { exact: true }).waitFor();
+  await button('关闭').first().click();
+  await projectRow.getByRole('link', { name: '进入项目 →', exact: true }).click();
   await page.getByRole('heading', { name: '早团队项目', exact: true }).waitFor();
   assert.equal(await page.evaluate((id) => localStorage.getItem(`ntfs.selected-team.${id}`), identity.id), teams[0].id);
   await page.goBack();
@@ -143,6 +186,15 @@ try {
   teamCount = 2; identity.isSuperAdmin = false;
   await page.reload(); await page.getByRole('link', { name: /早团队项目/ }).waitFor(); assert.equal(await filter.count(), 0);
   assert.equal(await page.getByRole('link', { name: '账号管理', exact: true }).count(), 0);
+  // 团队负责人可以操作。仅有项目任务管理权时不显示设置入口。
+  await page.getByRole('link', { name: /早团队项目/ }).click();
+  await button('项目设置').waitFor();
+  assert.equal(await page.locator('.v2-page-heading button').count(), 1);
+  first.workspace.teamLeader = false;
+  await page.reload();
+  await page.locator('.nt-tabs').waitFor();
+  assert.equal(await button('项目设置').count(), 0);
+  first.workspace.teamLeader = true;
   await page.goto(`${base}/organization`);
   await page.getByRole('button', { name: '新增成员', exact: true }).waitFor();
   assert.equal(await page.getByRole('link', { name: '← 返回团队列表', exact: true }).count(), 0);

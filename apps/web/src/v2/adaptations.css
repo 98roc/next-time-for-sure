@@ -10,6 +10,15 @@
 .v2-scope dialog>div[data-active="true"] { display:flex;min-height:0;flex:1; }
 .v2-scope dialog .v2-dialog-layout { width:100%;min-height:0;flex:1; }
 .v2-scope .v2-page-heading { margin-top:12px; }
+.v2-scope .v2-project-identity { flex:1 1 300px; min-width:0; overflow-wrap:anywhere; }
+.v2-scope .v2-member-heading { margin:20px 0 8px; }
+.v2-scope .v2-member-heading input { max-width:100%; min-width:0; }
+/* 项目表格通常以任务名开头，成员设置的首列只容纳勾选框。 */
+#nt-project .nt-table.v2-project-members :is(th,td):first-child:not([colspan]) { width:36px; min-width:0; text-align:center; }
+#nt-project .nt-table.v2-project-members :is(th,td):nth-child(n+3) { width:20%; text-align:center; }
+@media (max-width:560px) {
+  #nt-project .nt-table.v2-project-members :is(th,td) { padding-inline:3px; overflow-wrap:anywhere; }
+}
 .v2-scope .v2-option-note { display:block;color:var(--muted);font-size:12px; }
 .v2-scope .v2-outside { display:block;color:var(--muted);font-size:11px; }
 /* 内容链接共用正文色与悬停反馈，避免项目和周计划呈现两套样式。 */
