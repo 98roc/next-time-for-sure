@@ -45,12 +45,13 @@
   background:var(--v2-bg); border:1px solid var(--v2-line); border-radius:9px; box-shadow:0 6px 20px #0002;
 }
 :is(#nt-project,#ntfs-my-work,#ntfs-weekly-demo).v2-scope .v2-theme-options button {
-  display:flex; align-items:center; gap:9px; width:100%; padding:7px 9px;
+  display:flex; align-items:center; justify-content:flex-start; gap:9px; width:100%; padding:7px 9px;
   background:transparent; color:var(--v2-text); border:0; font-size:13px;
 }
 :is(#nt-project,#ntfs-my-work,#ntfs-weekly-demo).v2-scope .v2-theme-options button:hover { background:var(--v2-canvas); }
 :is(#nt-project,#ntfs-my-work,#ntfs-weekly-demo).v2-scope .v2-theme-options button[aria-pressed=true] { background:var(--v2-selected); color:var(--v2-accent); }
-.v2-theme-options .v2-theme-check { margin-left:auto; }
+#ntfs-my-work .v2-topbar-actions svg { width:18px; height:18px; }
+:is(#nt-project,#ntfs-my-work,#ntfs-weekly-demo) .v2-theme-options .v2-theme-check { width:14px; height:14px; margin-left:auto; }
 
 .v2-topbar { display: flex; align-items: center; gap: 12px; flex-shrink: 0; height: 48px; padding: 0 24px; border-bottom: 1px solid var(--v2-line); color: var(--v2-muted); font-size: 12px; }
 :is(#ntfs-my-work, #ntfs-weekly-demo, #nt-project) .v2-sidebar-toggle { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 30px; height: 30px; min-height: 30px; padding: 5px; border: 0; border-radius: 5px; background: transparent; color: var(--v2-muted); cursor: pointer; }
