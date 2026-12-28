@@ -11,6 +11,11 @@ export interface DesktopConfig {
   checkOnStartup: boolean;
 }
 
+/** 首次启动和配置损坏时共用默认值，只有用户主动勾选后才在启动时检查更新。 */
+export const defaultDesktopConfig: Readonly<DesktopConfig> = {
+  webUrl: DEFAULT_WEB_URL, updateUrl: DEFAULT_UPDATE_URL, checkOnStartup: false,
+};
+
 /** 校验管理员或用户填写的HTTP(S)地址，不允许内嵌凭据和查询参数。 */
 function parseAddress(value: unknown, label: string, originOnly: boolean): string {
   if (typeof value !== 'string' || !value.trim()) throw new Error(`${label}不能为空`);
@@ -41,7 +46,11 @@ export async function loadConfig(path: string, environment: NodeJS.ProcessEnv): 
   try { return parseConfig(JSON.parse(await readFile(path, 'utf8'))); } catch (error) {
     if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
   }
-  return parseConfig({ webUrl: environment.DESKTOP_WEB_URL ?? DEFAULT_WEB_URL, updateUrl: environment.DESKTOP_UPDATE_URL ?? DEFAULT_UPDATE_URL, checkOnStartup: true });
+  return parseConfig({
+    ...defaultDesktopConfig,
+    webUrl: environment.DESKTOP_WEB_URL ?? DEFAULT_WEB_URL,
+    updateUrl: environment.DESKTOP_UPDATE_URL ?? DEFAULT_UPDATE_URL,
+  });
 }
 
 /** 原子替换配置，避免中断写入留下半个JSON文件。 */

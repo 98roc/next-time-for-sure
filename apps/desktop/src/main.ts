@@ -1,7 +1,7 @@
 import { startNotifications } from './notifications';
 import { app, BrowserWindow, dialog, Menu, nativeImage, nativeTheme, session, Tray, type MenuItemConstructorOptions } from 'electron';
 import { join } from 'node:path';
-import { DEFAULT_UPDATE_URL, DEFAULT_WEB_URL, loadConfig, siteStorage, type DesktopConfig } from './config.js';
+import { defaultDesktopConfig, DEFAULT_WEB_URL, loadConfig, siteStorage, type DesktopConfig } from './config.js';
 import { createSettings } from './settings.js';
 import { createUpdater } from './updater.js';
 import type { UpdateController } from './update-controller.js';
@@ -69,7 +69,7 @@ async function start(): Promise<void> {
   app.setAppUserModelId('cn.nexttimeforsure.desktop');
   nativeTheme.themeSource = 'system';
   const configPath = join(app.getPath('userData'), 'desktop-settings.json');
-  let config: DesktopConfig = { webUrl: DEFAULT_WEB_URL, updateUrl: DEFAULT_UPDATE_URL, checkOnStartup: true };
+  let config: DesktopConfig = { ...defaultDesktopConfig };
   let configError = '';
   try { config = await loadConfig(configPath, process.env); } catch {
     configError = '原配置无法读取或地址不合法，请重新填写并保存。';

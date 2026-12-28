@@ -61,7 +61,7 @@ NTFS_TOKEN_FILE = 'G:\work\project\next-time-for-sure\.agent-token.local'
 | --- | --- |
 | 网页地址 | 本机`http://127.0.0.1:5174`、局域网`http://192.168.1.10:5174`、公网`https://work.example.com`；只填写站点根地址，不包含页面路径 |
 | 安装包更新地址 | 默认`https://github.com/98roc/next-time-for-sure/releases/latest/download/`；也支持本机、局域网或公网静态目录，目录提供`latest.yml`和安装文件，留空则不启用更新 |
-| 启动时检查 | 默认开启；关闭后仍可从菜单手动检查 |
+| 启动时检查 | 3.0.0 起新安装默认不勾选，升级沿用已保存的选择。无论是否勾选都可从菜单手动检查 |
 
 两个地址独立配置，均不接受内嵌账号密码、查询参数或锚点。公网建议使用HTTPS；HTTP更新目录必须是可信且受控的网络。配置保存在Electron用户数据目录`desktop-settings.json`，通常为`%APPDATA%\@ntfs\desktop\desktop-settings.json`（以实际Electron用户数据目录为准）。升级安装不清除配置。
 

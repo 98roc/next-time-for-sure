@@ -10,20 +10,33 @@
 </head>
 <body>
   <main>
-    <header><div class="brand"><img src="logo.svg" alt=""><div><strong>下次一定</strong><small>NEXT TIME, FOR SURE</small></div></div><span id="version"></span></header>
+    <header>
+      <div class="brand"><img src="logo.svg" alt="" width="44" height="36"><strong>下次一定</strong></div>
+      <span id="version"></span>
+    </header>
     <h1>客户端设置</h1>
-    <p>连接你的下次一定服务，可使用本机、局域网或公网地址。</p>
+    <p class="intro">在这台电脑上设置工作空间和客户端更新。</p>
     <form id="settings">
-      <label for="webUrl">网页地址</label>
-      <input id="webUrl" name="webUrl" type="url" placeholder="http://127.0.0.1:5174" required autocomplete="off" spellcheck="false">
-      <small>例如 http://192.168.1.10:5174 或 https://work.example.com，仅填写站点地址。</small>
-      <label for="updateUrl">安装包更新地址 <span class="optional">选填</span></label>
-      <input id="updateUrl" name="updateUrl" type="url" placeholder="https://downloads.example.com/desktop/" autocomplete="off" spellcheck="false">
-      <small>填写管理员提供的更新目录。留空时不检查客户端版本更新。</small>
-      <label class="checkbox"><input id="checkOnStartup" name="checkOnStartup" type="checkbox">启动时检查客户端更新</label>
-      <p class="hint">公网服务建议使用 HTTPS。网页功能发布后，刷新页面即可加载。客户端安装更新需要你确认重启。</p>
+      <section>
+        <label for="webUrl">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18Z"/></svg>
+          网页地址
+        </label>
+        <input id="webUrl" name="webUrl" type="url" placeholder="http://127.0.0.1:5174" required autocomplete="off" spellcheck="false" aria-describedby="webHelp">
+        <small id="webHelp">只填站点地址，例如 https://work.example.com。公网连接建议使用 HTTPS。</small>
+      </section>
+      <section>
+        <label for="updateUrl">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+          安装包更新地址 <span class="optional">选填</span>
+        </label>
+        <input id="updateUrl" name="updateUrl" type="url" placeholder="https://downloads.example.com/desktop/" autocomplete="off" spellcheck="false" aria-describedby="updateHelp">
+        <small id="updateHelp">填写管理员提供的更新目录。留空时不检查客户端更新。</small>
+        <label class="checkbox"><input id="checkOnStartup" name="checkOnStartup" type="checkbox">启动时检查客户端更新</label>
+        <small>网页更新后刷新即可。客户端更新会等你确认后再安装。</small>
+      </section>
       <p id="message" role="status" aria-live="polite"></p>
-      <footer><small>保存后将重启客户端，请先保存正在编辑的内容。</small><button id="save" type="submit">保存并重启</button></footer>
+      <footer><small>重启前，记得先保存手头的工作。</small><button id="save" type="submit">保存并重启</button></footer>
     </form>
   </main>
 </body>

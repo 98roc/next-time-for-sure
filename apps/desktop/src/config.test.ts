@@ -34,10 +34,11 @@ test('配置持久化优先于环境变量；损坏配置不会被静默覆盖',
   const directory = await mkdtemp(join(tmpdir(), 'ntfs-config-'));
   const path = join(directory, 'desktop-settings.json');
   try {
-    assert.deepEqual(await loadConfig(path, {}), { webUrl: DEFAULT_WEB_URL, updateUrl: DEFAULT_UPDATE_URL, checkOnStartup: true });
+    assert.deepEqual(await loadConfig(path, {}), { webUrl: DEFAULT_WEB_URL, updateUrl: DEFAULT_UPDATE_URL, checkOnStartup: false });
     const initial = await loadConfig(path, { DESKTOP_WEB_URL: 'http://192.168.1.10:80', DESKTOP_UPDATE_URL: 'https://updates.example.com/win' });
     assert.equal(initial.webUrl, 'http://192.168.1.10');
-    const expected = await saveConfig(path, { ...initial, webUrl: 'https://work.example.com', checkOnStartup: false });
+    assert.equal(initial.checkOnStartup, false);
+    const expected = await saveConfig(path, { ...initial, webUrl: 'https://work.example.com', checkOnStartup: true });
     assert.deepEqual(await loadConfig(path, { DESKTOP_WEB_URL: DEFAULT_WEB_URL }), expected);
     await assert.rejects(saveConfig(path, { ...expected, webUrl: 'file:///etc' }));
     assert.deepEqual(await loadConfig(path, {}), expected);

@@ -1,25 +1,53 @@
-:root { font-family: 'Segoe UI', "Microsoft YaHei", sans-serif; color: #242730; background: #f5f6f9; font-size: 14px; }
+:root {
+  color-scheme: light dark;
+  --canvas: light-dark(#f6f6f8, #18191e);
+  --surface: light-dark(#fff, #22252c);
+  --ink: light-dark(#20232b, #f1f3f9);
+  --muted: light-dark(#626b7b, #b1b8c8);
+  --edge: light-dark(#d8dce5, #434855);
+  --line: light-dark(#e3e5eb, #343945);
+  --brand: light-dark(#536280, #aabce9);
+  --on-brand: light-dark(#fff, #161b29);
+  font: 14px/1.5 "Segoe UI", "Microsoft YaHei", sans-serif;
+  background: var(--canvas);
+  color: var(--ink);
+}
 * { box-sizing: border-box; }
 body { margin: 0; }
-main { padding: 28px 32px; }
-header { display: flex; align-items: center; justify-content: space-between; }
-h1 { font-size: 22px; margin: 24px 0 0; }
-.brand { display: flex; align-items: center; gap: 10px; }
-.brand img { width: 40px; height: 40px; }
-.brand strong { font-size: 17px; font-weight: 600; }
-.brand small { font-size: 8px; letter-spacing: .8px; margin-top: 4px; }
-p { line-height: 1.7; color: #686e7c; }
-label { display: block; margin-top: 22px; margin-bottom: 9px; font-weight: 600; }
-input[type="url"] { width: 100%; padding: 11px 12px; border: 1px solid #e3e6ed; border-radius: 6px; background: #fff; color: #242730; font: inherit; }
-input:focus-visible, button:focus-visible { outline: 2px solid #5066a6; outline-offset: 3px; }
-small { display: block; color: #686e7c; line-height: 1.6; margin-top: 7px; }
-.optional { color: #686e7c; font-size: 12px; font-weight: 400; }
-.checkbox { display: flex; align-items: center; gap: 8px; font-weight: 400; }
-.checkbox input { width: 16px; height: 16px; accent-color: #5066a6; }
-.hint { font-size: 12px; }
-#version { color: #686e7c; }
-#message { color: #a0372b; min-height: 24px; margin: 10px 0; }
-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-footer small { max-width: 300px; margin: 0; }
-button { flex-shrink: 0; border: 0; border-radius: 6px; padding: 11px 16px; background: #5066a6; color: #fff; font: inherit; cursor: pointer; }
-button:disabled { opacity: .55; cursor: default; }
+main { margin: auto; max-width: 780px; min-height: 100vh; padding: 0 30px; display: flex; flex-direction: column; }
+header, footer, label, .brand { display: flex; align-items: center; gap: 10px; }
+header, footer { justify-content: space-between; padding: 18px 0; }
+header { border-bottom: 1px solid var(--line); }
+.brand { font-size: 19px; }
+#version { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+h1 { font-size: 24px; margin: 20px 0 4px; }
+.intro { color: var(--muted); margin: 0 0 18px; }
+form { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+section { background: var(--surface); padding: 17px 20px; border: 1px solid var(--line); border-radius: 14px; }
+label { font-weight: 600; font-size: 15px; gap: 8px; }
+label svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+small, .optional { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
+.optional { font-size: 12px; }
+input[type="url"] {
+  min-width: 0; width: 100%; padding: 9px 12px; margin: 10px 0 7px; font: inherit; color: var(--ink);
+  background: var(--canvas); border: 1px solid var(--edge); border-radius: 8px;
+}
+input:focus-visible, button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.checkbox { padding-top: 14px; border-top: 1px solid var(--line); margin: 15px 0 4px; font-size: 14px; font-weight: 500; cursor: pointer; }
+.checkbox + small { margin-left: 24px; }
+.checkbox input { width: 16px; height: 16px; margin: 0; accent-color: var(--brand); }
+#message { color: light-dark(#a43830, #ffa59b); margin: 0; }
+#message:empty { display: none; }
+footer { margin-top: auto; border-top: 1px solid var(--line); }
+button { flex-shrink: 0; border: 0; border-radius: 9px; padding: 10px 18px; color: var(--on-brand); background: var(--brand); font: inherit; font-weight: 600; cursor: pointer; }
+button:hover { filter: brightness(1.08); }
+button:disabled { opacity: .6; cursor: default; }
+@media (max-height: 650px), (max-width: 560px) {
+  main { padding: 0 21px; }
+  header, footer { padding: 12px 0; }
+  h1 { margin: 12px 0 2px; font-size: 21px; }
+  .intro { margin-bottom: 12px; }
+  form { gap: 10px; }
+  section { padding: 14px 16px; }
+  .checkbox { padding-top: 11px; margin-top: 10px; }
+}

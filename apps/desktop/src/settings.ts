@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, ipcMain, nativeTheme, type IpcMainInvokeEvent } from 'electron';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { saveConfig, type DesktopConfig } from './config.js';
@@ -32,7 +32,8 @@ export function createSettings(config: DesktopConfig, path: string, isUpdating: 
 
   return () => {
     if (settingsWindow) { settingsWindow.show(); settingsWindow.focus(); return; }
-    settingsWindow = new BrowserWindow({ width: 650, height: 700, minWidth: 520, minHeight: 640, title: '下次一定 · 客户端设置', icon: join(__dirname, '../assets/icon.png'), autoHideMenuBar: true,
+    settingsWindow = new BrowserWindow({ width: 650, height: 700, minWidth: 520, minHeight: 640, title: '下次一定 · 客户端设置',
+      icon: join(__dirname, '../assets/icon.png'), autoHideMenuBar: true, backgroundColor: nativeTheme.shouldUseDarkColors ? '#18191e' : '#f6f6f8',
       webPreferences: { preload: join(__dirname, 'settings-preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, partition: 'desktop-settings' } });
     settingsWindow.setMenu(null);
     settingsWindow.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
