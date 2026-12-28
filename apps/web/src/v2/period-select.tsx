@@ -54,6 +54,6 @@ export function PeriodSelect({ options, label, value, disabled, required, allLab
     {unknown && <option value="unknown">完成日期不可还原</option>}
     {rows.map((period) => <option key={period.id} value={period.id} disabled={unavailable?.(period.id)}
       className={period === current ? 'v2-current-option' : undefined}>{periodLabel(period)}{period === outside ? '（已选）' : ''}</option>)}
-    {periods.length > 1 && <option value="browse">{span ? `调整临时范围（${visible.length} 个区间）` : '自定义展示范围…'}</option>}
+    {periods.length > 1 && <option value="browse">{span ? `调整展示范围（${visible.length} 个区间）` : '自定义展示范围…'}</option>}
   </select>;
 }

@@ -61,7 +61,7 @@ export function PeriodDirectory({ initial, onApply }: Props) {
     setPickingEnd(false);
   }
 
-  return <ModalPage title="临时展示范围" compact hideCloseAction
+  return <ModalPage title="展示范围" compact hideCloseAction
     onClose={modal.back} className="v2-period-directory"
     footerNote={<button type="button" className="v2-span-reset" disabled={!initial && !draft} onClick={() => apply(null)}>
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5v6h6M3 11a9 9 0 1 1 2.6 7.4" /></svg>
