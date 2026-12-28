@@ -116,6 +116,15 @@ try {
   await active.getByRole('button', { name: '恢复默认范围', exact: true }).click(); await save(true);
   assert.equal(await rows.count(), 8);
 
+  // 收窄窗口不会删除目录，周报两栏应立即与维护页显示一致。
+  const selectors = page.locator('.w-periods select');
+  assert.equal(await selectors.count(), 2);
+  for (const select of await selectors.all()) {
+    const options = await select.locator('option:not([value="browse"])').allTextContents();
+    assert.deepEqual(options.map((text) => text.slice(0, 10)), await starts());
+    assert.equal(await select.locator('option[value="browse"]').count(), 1);
+  }
+
   // 收起已改行时保留草稿，窗口保存不携带任何日期修改。
   const editedEnd = rows.last().locator('input').last();
   await editedEnd.fill('2026-12-14');

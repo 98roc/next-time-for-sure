@@ -5,6 +5,7 @@ import { useWorkspace } from './workspace';
 import { ModalPage, useModal } from './modal';
 import { Feedback, useAction } from './controls';
 import { Confirmation } from './confirmation';
+import { periodRange } from './period-range';
 import { PeriodWindowSettings } from './period-window-settings';
 import { bindPreviewDates, editPeriodDate, type PeriodDateDraft, type PeriodEditorPeriod } from './period-date-draft';
 import './planning-dialogs.css';
@@ -32,8 +33,7 @@ export function PeriodEditor() {
   }
   const previewPeriods = previewDates.map((dates) => ({ ...dates, id: null }));
   const periods = [...savedPeriods, ...previewPeriods].sort((a, b) => a.startOn.localeCompare(b.startOn));
-  const current = periods.findIndex((row) => row.startOn <= today && row.endOn >= today);
-  const visible = periods.slice(Math.max(0, current - window.before), current + window.after + 1);
+  const { current, visible } = periodRange(periods, today, window);
   const changes = Object.values(dateDraft?.edited ?? {}).map((row) => ({ periodId: row.id, version: row.version, startOn: row.startOn, endOn: row.endOn }));
   const dateConflict = changes.some((change) => data.periods.find((row) => row.id === change.periodId)?.version !== change.version);
   const unboundDates = Object.keys(dateDraft?.previews ?? {}).length > 0;

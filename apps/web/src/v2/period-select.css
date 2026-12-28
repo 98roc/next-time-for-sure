@@ -1,0 +1,83 @@
+.v2-scope .v2-current-option { font-weight:700; }
+
+:is(#nt-project,#ntfs-my-work,#ntfs-weekly-demo).v2-scope dialog.v2-dialog.v2-compact:has(.v2-period-directory) {
+  max-height:min(680px,calc(100dvh - 32px));
+  border-radius:14px;
+}
+:is(#nt-project,#ntfs-my-work,#ntfs-weekly-demo).v2-scope .v2-compact .v2-period-directory {
+  --span-padding:clamp(14px,4vw,22px);
+  /* 分别控制明暗底色上的连线对比度，避免深色模式下整段高亮。 */
+  --span-line:light-dark(#7989b7,#707c9e);
+  max-height:min(678px,calc(100dvh - 34px));
+  font-variant-numeric:tabular-nums;
+
+  & .v2-dialog-header { padding:12px var(--span-padding); }
+  & .v2-dialog-header h2 { font-size:16px; font-weight:600; }
+  & .v2-content { display:flex; flex-direction:column; gap:14px; padding:16px var(--span-padding) 12px; }
+  & .v2-dialog-footer { padding:14px var(--span-padding); justify-content:space-between; gap:8px; }
+  & .v2-footer-actions { width:auto; }
+  & svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+
+  & .v2-span-heading { color:var(--v2-muted); font-size:12px; }
+  & .v2-span-summary { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  & .v2-span-summary strong { font-size:17px; font-weight:600; color:var(--v2-text); }
+  & .v2-span-summary span { padding:2px 9px; border-radius:12px; color:var(--v2-accent); background:var(--v2-selected); }
+
+  & .v2-span-tools { display:flex; align-items:center; gap:10px; }
+  & .v2-span-search { position:relative; flex:1; min-width:0; }
+  & .v2-span-search svg { position:absolute; top:50%; transform:translateY(-50%); left:11px; color:var(--v2-muted); pointer-events:none; }
+  & .v2-span-search input {
+    width:100%; min-width:0; height:36px; padding:0 10px 0 34px; font-size:13px;
+    background:var(--v2-canvas); border:1px solid transparent; border-radius:8px;
+  }
+  & .v2-span-search input:focus { outline:none; background:var(--v2-bg); border-color:var(--v2-accent); box-shadow:0 0 0 2px var(--v2-selected); }
+  & .v2-span-search input::placeholder { color:var(--v2-muted); }
+  & button:is(.v2-span-all,.v2-span-reset) { display:inline-flex; align-items:center; gap:6px; border:none; background:transparent; color:var(--v2-accent); padding:0 8px; }
+  & button.v2-span-reset { margin-left:-8px; color:var(--v2-muted); }
+  & button:is(.v2-span-all,.v2-span-reset):hover:enabled { color:var(--v2-accent); background:var(--v2-selected); }
+
+  & .v2-period-options {
+    overflow:auto; overscroll-behavior:contain; height:min(380px,50dvh); min-height:114px;
+    scrollbar-width:thin; scrollbar-color:var(--span-line) transparent; padding-right:6px; margin-right:-8px;
+  }
+  & .v2-period-options button {
+    display:flex; align-items:center; gap:10px; width:100%; min-height:38px; padding:0 12px;
+    font:inherit; font-size:14px; border:none; background:transparent; color:var(--v2-muted);
+  }
+  & .v2-period-options button[aria-pressed=true] { color:var(--v2-text); }
+  & .v2-span-dates { margin-right:auto; }
+  & .v2-period-options small { font-size:12px; font-weight:500; color:var(--v2-accent); }
+  & small.v2-span-current { color:var(--w-green); background:var(--w-green-bg); border-radius:5px; padding:1px 6px; }
+  & .v2-period-options p { text-align:center; color:var(--v2-muted); }
+
+  /* 连接线贯穿选中的行，仅在首尾圆点处收口。 */
+  & .v2-span-point { position:relative; align-self:stretch; width:14px; flex:none; }
+  & .v2-span-point::after {
+    content:""; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    width:6px; height:6px; border-radius:50%; background:var(--v2-line);
+  }
+  & [aria-pressed=true] .v2-span-point::before {
+    content:""; position:absolute; inset:0 auto 0 calc(50% - 1px); width:2px; background:var(--span-line);
+  }
+  & [aria-pressed=true] .v2-span-point::after { background:var(--span-line); }
+  & [data-start=true] .v2-span-point::before { top:50%; }
+  & [data-end=true] .v2-span-point::before { bottom:50%; }
+  & .v2-period-options button:is([data-start=true],[data-end=true]) {
+    background:var(--v2-selected); color:var(--v2-accent); font-weight:600;
+  }
+  & :is([data-start=true],[data-end=true]) .v2-span-point::after {
+    width:8px; height:8px; background:var(--v2-accent); box-shadow:0 0 0 2px var(--v2-bg),0 0 0 3px var(--v2-accent);
+  }
+  & .v2-period-options button:hover { color:var(--v2-accent); background:color-mix(in srgb,var(--v2-accent) 12%,var(--v2-bg)); }
+  & .v2-period-options button:focus-visible { outline-offset:-2px; }
+
+  @media (max-width:420px) {
+    & .v2-span-summary { gap:6px; }
+    & .v2-span-summary strong { font-size:15px; }
+    & .v2-period-options button { gap:6px; padding:0 6px; font-size:13px; }
+    & .v2-span-search input { font-size:12px; }
+  }
+  @media (pointer:coarse) {
+    & .v2-period-options button { min-height:44px; }
+  }
+}

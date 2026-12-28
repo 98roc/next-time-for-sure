@@ -77,17 +77,18 @@ try {
   await close();
   // 共用创建表单必填投入；里程碑新建、详情和编辑均不出现人员归属。
   await page.goto(base + `/work?project=${task.projectId}&tab=milestones`);
-  await page.getByRole('button', { name: '＋ 新增里程碑', exact: true }).click();
-  await active.getByLabel('阶段目标', { exact: true }).waitFor();
+  await page.getByRole('button', { name: '新增目标', exact: true }).click();
+  await active.getByLabel('目标名称', { exact: true }).waitFor();
   assert.equal(await active.getByLabel('责任归属', { exact: true }).count(), 0);
   assert.equal(await active.locator('select').count(), 0);
   await close();
   fixture.workspace.milestones = [{ id: randomUUID(), projectId: task.projectId, title: '无负责人目标', expectedOn: null, status: 'open', needsReview: false, version: 0 }];
   await page.reload();
+  await page.getByRole('button', { name: /未规划.*展开/ }).click();
   await page.getByRole('button', { name: '无负责人目标', exact: true }).click();
   assert.equal(await active.getByText('责任归属', { exact: true }).count(), 0);
-  await active.getByRole('button', { name: '编辑', exact: true }).click();
-  await active.getByLabel('阶段目标', { exact: true }).waitFor();
+  await active.getByRole('button', { name: '编辑目标', exact: true }).click();
+  await active.getByLabel('目标名称', { exact: true }).waitFor();
   assert.equal(await active.locator('select').count(), 0);
   assert.deepEqual(errors, []);
   console.log('PASS: consistent period order across project/personal/both weekly sides, stable edit rows, correct deletion, required estimates including zero, no existing-task selector and no milestone owner fields. Mock API only.');

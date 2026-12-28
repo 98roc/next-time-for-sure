@@ -1,9 +1,11 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import type { PeriodSpan } from './period-range';
 import { useLocation } from 'react-router-dom';
 
 type WeeklyVisit = {
   key: string;
+  span: PeriodSpan | null;
   pair: { summary: string; plan: string };
   view: 'project' | 'people';
   filter: string;
@@ -30,7 +32,7 @@ export function useWeeklyNavigation() {
   if (!visits) throw new Error('缺少周报导航上下文');
   const [initial] = useState(() => visits.visit?.key === key ? visits.visit : null);
   const { remember } = visits;
-  function save(link: HTMLAnchorElement, selection: Pick<WeeklyVisit, 'pair' | 'view' | 'filter' | 'expanded'>) {
+  function save(link: HTMLAnchorElement, selection: Pick<WeeklyVisit, 'pair' | 'view' | 'filter' | 'expanded' | 'span'>) {
     const main = link.closest('main');
     if (!main) return;
     remember({ ...selection, key, scrollTop: main.scrollTop, anchor: link.dataset.weeklyAnchor ?? '',

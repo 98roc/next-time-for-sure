@@ -2,8 +2,9 @@ import { PersonalWelcome } from './personal-welcome';
 import { useState } from 'react';
 import { createOperationId } from '../identity/operation-id';
 import { useWorkspace } from './workspace';
+import { PeriodSelect, usePeriodOptions } from './period-select';
 import { useModal, ModalPage } from './modal';
-import { Feedback, PeriodSelect, priorityLabels, useAction } from './controls';
+import { Feedback, priorityLabels, useAction } from './controls';
 import { TaskCreate } from './task-create';
 import { TaskEditor } from './task-editor';
 import { TaskCompletion, taskCompletion } from './task-results';
@@ -21,6 +22,7 @@ const defaultDescription = '新分配任务和其他入口的状态变化，进�
 
 /** 本人项目与个人任务共用看板，按分类适用周期安排或实际完成日期筛选。 */
 export function PersonalPageV2() {
+  const periodOptions = usePeriodOptions();
   const { data, user, run } = useWorkspace(), modal = useModal(), action = useAction();
   const board = usePersonalBoard(), completed = useCompletedFilter(), busy = action.busy || completed.busy || Boolean(board.pending) || board.drag.active;
   const periodFilter = usePersonalPeriodFilter();
@@ -64,10 +66,16 @@ export function PersonalPageV2() {
           }}><span className="mw-category-grip" aria-hidden="true">⠿</span><span className="mw-dot" />{category.name}</button>{category.isDefault && <button className="mw-default" title={defaultDescription} onClick={() => modal.open(<ModalPage title="默认分类"><p>{defaultDescription}</p></ModalPage>)}>默认</button>}</h2>
           <span className="mw-count">{tasks.length}</span><PersonalCategoryMenu category={category} busy={busy} action={action} completed={completed} periodFilterEnabled={periodId !== null} onTogglePeriod={() => periodFilter.toggle(category)} />
         </div>
-        {category.status === 'completed' && <div className="mw-period"><span>{completed.mode === 'day' ? '完成日期' : '完成日期区间'}</span>{completed.mode === 'day' ? <DateNavigator value={completed.date} today={data.today} onChange={completed.setDay} label="完成日期" disabled={busy} /> : own.some((row) => row.status === 'completed' && row.completedAt === null) ? <select aria-label="完成日期区间" value={completed.selectedPeriod} onChange={(event) => completed.setPeriodId(event.target.value)}><option value="all">全部完成记录</option><option value="unknown">完成日期不可还原</option>{data.periods.map((row) => <option key={row.id} value={row.id}>{row.startOn} — {row.endOn}</option>)}</select> : <PeriodSelect label="完成日期区间" periods={data.periods} value={completed.selectedPeriod} all onChange={completed.setPeriodId} />}</div>}
+        {category.status === 'completed' && <div className="mw-period">
+          <span>{completed.mode === 'day' ? '完成日期' : '完成日期区间'}</span>
+          {completed.mode === 'day'
+            ? <DateNavigator value={completed.date} today={data.today} onChange={completed.setDay} label="完成日期" disabled={busy} />
+            : <PeriodSelect options={periodOptions} label="完成日期区间" value={completed.selectedPeriod} onChange={completed.setPeriodId}
+              allLabel="全部完成记录" unknown={own.some((row) => row.status === 'completed' && row.completedAt === null)} />}
+        </div>}
         {periodId !== null && <div className="mw-period">
           <span>项目周期</span>
-          <PeriodSelect label={`${category.name}项目周期`} periods={data.periods} value={periodId} disabled={busy || !data.periods.length} all onChange={(id) => periodFilter.select(category.id, id)} />
+          <PeriodSelect options={periodOptions} label={`${category.name}项目周期`} value={periodId} disabled={busy || !data.periods.length} allLabel="全部日期区间" onChange={(id) => periodFilter.select(category.id, id)} />
         </div>}
         <div className="mw-card-list">{tasks.map((task) =>
           <article key={task.id} className="mw-task" data-task-id={task.id} onPointerDown={(event) => { if (!action.busy) board.drag.start(event, 'task', task.id); }}>
