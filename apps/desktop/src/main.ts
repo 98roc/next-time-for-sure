@@ -66,7 +66,9 @@ function refreshMenus(): void {
 
 /** 安全窗口复用网页；关闭隐藏到托盘，显式退出才终止应用。 */
 async function start(): Promise<void> {
-  app.setAppUserModelId('cn.nexttimeforsure.desktop');
+  // 只有安装包使用开始菜单中的正式标识。开发和测试进程沿用 Electron 自己的标识，
+  // 避免 Windows 将正式版任务栏和通知归到开发用的 electron.exe。
+  if (app.isPackaged) app.setAppUserModelId('cn.nexttimeforsure.desktop');
   nativeTheme.themeSource = 'system';
   const configPath = join(app.getPath('userData'), 'desktop-settings.json');
   let config: DesktopConfig = { ...defaultDesktopConfig };

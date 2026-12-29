@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { app, BrowserWindow, Notification, session } from 'electron';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
+import manifest from '../package.json' with { type: 'json' };
 import { siteStorage } from '../dist/config.js';
 
 let stage = 'input';
@@ -20,6 +21,14 @@ async function main() {
   const originalShow = Notification.prototype.show;
   Notification.prototype.show = function () { shown.push(this); return originalShow.call(this); };
   app.on('browser-window-created', (_event, window) => window.hide());
+
+  // 在调用系统接口前拦住正式标识，避免回归失败时 Electron 抢占已安装应用的任务栏图标。
+  const setAppId = app.setAppUserModelId;
+  const appIds = [];
+  app.setAppUserModelId = function (id) {
+    appIds.push(id);
+    if (id !== manifest.build.appId) setAppId.call(this, id);
+  };
   await import('../dist/main.js');
   stage = 'main-window';
   let window;
@@ -29,6 +38,9 @@ async function main() {
     await delay(200);
   }
   assert.ok(window);
+  stage = 'desktop-app-id';
+  app.setAppUserModelId = setAppId;
+  assert.ok(!appIds.includes(manifest.build.appId), '开发和测试进程不得注册正式客户端的应用标识');
   stage = 'security';
   const preferences = window.webContents.getLastWebPreferences();
   assert.equal(preferences.contextIsolation, true); assert.equal(preferences.nodeIntegration, false); assert.equal(preferences.sandbox, true);
